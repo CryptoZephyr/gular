@@ -364,3 +364,39 @@ Tests: `code/t040.mjs` and `code/t040b.mjs`, both in `run.sh`. Clean rerun of ev
 - **Loader:** Solana's real loader accepts both new builds. The hook is 6,800 bytes and locks 0.035 SOL. The rewards program is 52,688 bytes and locks 0.269 SOL.
 
 `rewards.c`, the first program, still has a reward with no payment. The early spikes use it, and it is never deployed. The sizes and compute units in the spikes above were measured before this change.
+
+## On devnet (Dec 27, 2026)
+
+All seven proofs passed on Solana devnet with `node devnet.mjs`, and every transaction below is finalized. The run cost 0.27 SOL.
+
+The first try failed at the first deploy. Devnet no longer accepts new SBPF v0 programs, but the local simulator still does, so the rehearsal could not show it. `link.py` now writes v3 files. The contract source did not change and the tests gave the same results, 278 passed and the 1 expected failure.
+
+1. Both programs deploy
+   hook: https://explorer.solana.com/tx/4hNj9r7sDKR9zB7rsXcKdLiZ4MfyQrbtvmnkFt6wMoeLg8LpX8BbNTp1ZBVQR9rUXBBrpANKr6cGwMGbMPeRNR2D?cluster=devnet
+   rewards: https://explorer.solana.com/tx/2ZNLVvxY91KCCNXSnArV5vJUDHZ7m129YzpVUfRWxPSufnqvxCggH85AmLZkDPee8EBpw14mHvVWptL4pxkmnsAM?cluster=devnet
+2. A coin launches with our rule and the curve that never fills
+   curve: https://explorer.solana.com/tx/3Z3AFU7WrreD7EYW3uNL3WNkmo3priWGu65wXJMfQSKAr2FXBjw9ipzms6rRvT4pB3VX7NnnNxbh2GaJY2GgvjUp?cluster=devnet
+   pool and rule: https://explorer.solana.com/tx/3ZAPAqWZ656KR8nxJGJv5oq2v7h7fMFhPtqiutSVMjHRV3qafrL2nzc5ad4ty7HnUuJTEW1b2oyzVL7sQpiKoDvm?cluster=devnet
+3. An outsider's buy is refused (8005, shown as a failed transaction)
+   refused buy: https://explorer.solana.com/tx/41Rhkr5kAF3qxba5KKw1RHoydZEDSNShfWCu3AuijXtQ6nxm42n58yXN6fHteZWjYjaePXsWEACeraM2HurQ9oUV?cluster=devnet
+4. Payment, reward and lesson bonus go through together, with a lookup table
+   checkout: https://explorer.solana.com/tx/5sRaNVdPP3ZytWLJM6JLd7jEcmFZfZ9195yekApTxYWyauF6GYa1Skrhj4dXMcWjoqK3irQ2rnQnZnqwNkC3FuB9?cluster=devnet
+5. A refund returns the money and the stock together
+   purchase: https://explorer.solana.com/tx/24iJiUUkTb5vei1Zfb2hH4KJjH52BR9mgo2XBoo4u9o8Aiyq3ZpvZX9uPbfJSPUoLQSXKZpKX8VcanShKKVEsca4?cluster=devnet
+   refund: https://explorer.solana.com/tx/3pt3QQ6HJfDKXSzdv9Ce2MSEeCpofwNXuQDt7cpHN2aLMD7EnaVNeEXsn8AT3q4TSJApXzABAdKVDfRftM5vR7hQ?cluster=devnet
+6. A holder pays $95 for a $100 item
+   checkout: https://explorer.solana.com/tx/23o816BJKKaiCcVFGayCckuGnEfug5GBUtSFRFaX11F561F6RJbtmRuC71iv2DApJYkDGoo8n3Zao6W6e6ASaZVY?cluster=devnet
+7. Swap back paid 0.033000 test stock for 0.033000 put in (pot topped up 0.000168)
+   swap back: https://explorer.solana.com/tx/5ykeFHKoDM9T9Xrh7ri4t1PgCFKNdEqieAHDsQgU927FgUKJrTD65jsrtZUBBRbbmoPPLGDgfZxVaWWMtAd7U95o?cluster=devnet
+
+Addresses
+   hook: Bfn7uwcGvrwqzhn2s3ATYoUM4CK6i2jBQmphkNh2Hb4B
+   rewards: GMkfsbMBJtWTnGR4wJoEbJ7PYnBG6Fsf1kxpkeSQLusM
+   lessonPublicKey: Eqk6m4rb6ZjpufmW1Etowv7XwuodU98wXE75nR8DVn3c
+   shop: 7wv33s2TLx4164iBkD5rgYudMLy4jgu2MiqV3eKPcrmq
+   testStock: Ft37ahat1cR4b2VFyX3ebGaEfb6VxAskpWeHpYjtnuDZ
+   testUsdc: A4v4s4FdcnioGA7cG1nrjYg4CHbXFoi6qj4Hirgfmaci
+   coin: ELEEUp5GJmTubxYTViRGvF92egu66o9JcSFm33Rxstda
+   pool: DCCtE5rByPpyqeAzPG7XpUDfKGFqnp1fHDVGgPKfu3t5
+   config: 5RjxHXTsnTsCGsrg6tRswXodKQdybBG6zBVecaPWm969
+   lookupTable: HQ6u4bqMtQidktybAd2TfX3AED9vjAqAMcWvLhHNb8KB

@@ -6,7 +6,7 @@ This repo starts with the tested contracts and the tests behind them.
 
 ## Where it stands
 
-Everything here has run in a local simulator only (LiteSVM), with fake balances. Nothing has been deployed to devnet or mainnet. The contracts are small C test programs and have not been audited.
+The tests run in a local simulator (LiteSVM), with fake balances. The two programs are also on Solana devnet, where the seven proofs passed on Dec 27, 2026. The links are at the end of [RESULTS.md](RESULTS.md). Nothing is on mainnet. The contracts are small C test programs and have not been audited.
 
 - `code/programs/hook.c` the one-way rule for the coin
 - `code/programs/rewards_pot.c` rewards, safety pot, lesson bonus, refunds and holder perks. This is the main one
