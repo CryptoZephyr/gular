@@ -35,9 +35,10 @@ refuse('launcher moves the pot with a plain transfer',T.createTransferInstructio
 refuse('launcher closes the pot account',T.createCloseAccountInstruction(g.pot,cu(g.shop),cu(g.shop)),[g.shop],/./);
 refuse('fake token program when taking stock',g.takeIx(0n,ed(5,g.hookId)),[g.shop],/WrongTokenProgram/);
 refuse('launcher resets the books with a second setup',g.initIxs()[1],[g.shop,g.mintK],/already in use/);
-refuse('reward run backwards to fake a big coin count',(()=>{return g.rewardIx(cu(c1),1_000000n,{edit:k=>{const x=k[6].pubkey;k[6].pubkey=k[7].pubkey;k[7].pubkey=x}})})(),[g.shop],/WrongToken/);
+refuse('reward run backwards to fake a big coin count',(()=>{return g.rewardIx(cu(c1),1_000000n,{edit:k=>{const x=k[6].pubkey;k[6].pubkey=k[7].pubkey;k[7].pubkey=x}})})(),[g.shop,c1],/CoinsMustGoToThePayer/);
+refuse('the old reward with no payment, sent by the shop itself',[g.mkAta(cu(g.shop),cu(c1)),g.accountsIx(cu(c1),1_000000n)],[g.shop],/NoSuchInstruction/);
 { const poor=w.user(); const k=Keypair.generate(); w.must([SystemProgram.createAccount({fromPubkey:cu(g.shop),newAccountPubkey:k.publicKey,space:165,lamports:2039280,programId:SPL}),T.createInitializeAccount3Instruction(k.publicKey,g.stock,cu(g.shop)),T.createTransferInstruction(g.shopStock,k.publicKey,cu(g.shop),1000_000000n)],[g.shop,k]);
-  refuse('reward with nothing left over for the pot',[g.mkAta(cu(g.shop),cu(poor)),g.rewardIx(cu(poor),1000_000000n,{shopStock:k.publicKey})],[g.shop],/insufficient/); }
+  refuse('reward with nothing left over for the pot',[g.mkAta(cu(g.shop),cu(poor)),g.rewardIx(cu(poor),1000_000000n,{shopStock:k.publicKey})],[g.shop,poor],/insufficient/); }
 // dishonest launches
 const launch=async(what,o,re,tweak)=>{const x=shelf(new PotGular(w,{share:g,stock:g.stock,stockAuth:g.stockAuth,...o})); if(tweak)await tweak(x); w.must([x.potIx()],[x.shop]); const c=w.send([await x.cfgIx()],[x.shop,x.cfgK]); if(!c.ok){rec(P,what,null,'Meteora itself refuses it: '+c.err.split('|')[1]);return} const r=w.send([await x.poolIx(),...x.initIxs()],[x.shop,x.mintK]); rec(P,what,!r.ok&&re.test(r.err),r.ok?'WENT THROUGH':'refused: '+r.err.split('|')[1].trim())};
 await launch('launch where the launcher keeps the right to mint coins',{cfg:{tokenUpdateAuthority:3}},/CoinCanBeMinted/);
@@ -54,4 +55,4 @@ await launch('launch with a trading fee that changes over time',{},/FeeNotFlat/,
 { const e=g.books(); const r=w.send([g.takeIx(e.pot-e.need)],[g.shop]); const f=g.books(); rec(P,'launcher can take exactly what is spare',r.ok&&f.pot===f.need,`${Number(e.pot-e.need)/1e6} stock taken, ${f.pot} left, ${f.need} owed`); }
 
 // dust sent ahead of time to a new customer's record address
-{ const n=w.user(); const a=g.rec(g.ata(cu(n)))[0]; w.must([SystemProgram.transfer({fromPubkey:cu(out),toPubkey:a,lamports:900000})],[out]); const r=w.send([g.mkAta(cu(g.shop),cu(n)),g.rewardIx(cu(n),100_000000n)],[g.shop]); const q=r.ok&&g.back(n); rec(P,"griefer sends dust to block a new customer's record",r.ok&&q.ok,r.ok?'reward and swap back still work':'BLOCKED: '+r.err); }
+{ const n=w.user(); const a=g.rec(g.ata(cu(n)))[0]; w.must([SystemProgram.transfer({fromPubkey:cu(out),toPubkey:a,lamports:900000})],[out]); const r=w.send([g.mkAta(cu(g.shop),cu(n)),g.rewardIx(cu(n),100_000000n)],[g.shop,n]); const q=r.ok&&g.back(n); rec(P,"griefer sends dust to block a new customer's record",r.ok&&q.ok,r.ok?'reward and swap back still work':'BLOCKED: '+r.err); }

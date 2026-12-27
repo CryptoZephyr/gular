@@ -1,7 +1,7 @@
-import {World,ShopGular,shelf,rec,SPL} from './lib.mjs'; const P='040',D=1_000000n,DAY=86400n; let seed=40; const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648,cu=c=>c.publicKey;
+import {World,ShopGular,LESSON,shelf,rec,SPL} from './lib.mjs'; const P='040',D=1_000000n,DAY=86400n; let seed=40; const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648,cu=c=>c.publicKey;
 // stock is $100 a unit here: 2% reward = 200 raw per $1, so dollars = raw/10000
 const usdOf=s=>Number(s)/10000, r=.02,b=.05;
-const mk=async(w,o)=>{const bank=w.user(),lesson=w.user(),usdc=w.mint(bank);const g=await shelf(new ShopGular(w,{quote:o.ramp})).open({usdc,lesson,left:100000n,stock:o.ramp*300n,...o});g.makeTable();g.bank=bank;g.lesson=lesson;return g};
+const mk=async(w,o)=>{const bank=w.user(),lesson=LESSON,usdc=w.mint(bank);const g=await shelf(new ShopGular(w,{quote:o.ramp})).open({usdc,lesson,left:100000n,stock:o.ramp*300n,...o});g.makeTable();g.bank=bank;g.lesson=lesson;return g};
 const sale=(w,g,c,usd,kind,id)=>{ // kind: plain, bonus, perk. Returns true if it went through
   const o={perk:kind==='perk',bonus:kind==='bonus',most:kind==='perk'?usd*D-usd*D*BigInt(g.disc)/10000n:usd*D}; w.mintTo(g.usdc,g.bank,cu(c),usd*D); const s=[g.shop,c,...(kind==='bonus'?[g.lesson]:[])];
   if(!g.window&&!w.acc(g.ata(cu(c))))w.must([g.mkAta(cu(g.shop),cu(c))],[g.shop]);

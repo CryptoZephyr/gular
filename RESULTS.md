@@ -351,3 +351,16 @@ Yes. 8 random shops, half of them with a return window: 720 sales (224 with the 
 One old control test in 032 passed or failed by luck. After a program is closed, the simulator can keep running its saved copy. Once I made it load the program again, the sale was blocked 40 out of 40 times, so the 032 result stands. I fixed the test. No Gular code was involved.
 
 Tests: `code/t040.mjs` and `code/t040b.mjs`, both in `run.sh`. Clean rerun of everything: 276 passed, 1 expected failure (033).
+
+## Before devnet: two contract fixes (added Dec 27, 2026)
+
+**Verdict: both are in, and every test was rerun.** 278 passed, 1 expected failure (033).
+
+- **The old reward with no payment is gone.** `rewards_pot.c` refuses that instruction (7104 NoSuchInstruction). A reward now comes only from checkout or from claiming a waiting reward.
+- **Gular's lesson key is fixed inside the program.** A shop can't name its own any more, and the terms instruction takes one account fewer. The public key goes in at build time as `LESSON_KEY`. The tests use a throwaway key made on the first run.
+- **The older tests now go through checkout.** Where they used the old reward, they buy it at a test shop that gives 1 raw stock per raw payment, so the stock amounts are unchanged. An attack that stacks a second instruction behind a reward now needs a lookup table to fit.
+- **One refusal changed.** A reward run backwards is stopped at checkout (7036) instead of one step later (7015).
+- **Three new checks:** the old instruction is refused, a shop can't sign its own lessons, and a forged lesson is refused at the waiting checkout. I broke each fix on purpose and the matching check failed.
+- **Loader:** Solana's real loader accepts both new builds. The hook is 6,800 bytes and locks 0.035 SOL. The rewards program is 52,688 bytes and locks 0.269 SOL.
+
+`rewards.c`, the first program, still has a reward with no payment. The early spikes use it, and it is never deployed. The sizes and compute units in the spikes above were measured before this change.

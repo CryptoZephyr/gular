@@ -1,5 +1,5 @@
-import {World,ShopGular,shelf,depth,rec,pct,W,T,m,u64,SPL,T22} from './lib.mjs'; const {Keypair,SystemProgram}=W; const P='039',D=1_000000n,DAY=86400n;
-const w=new World(),bank=w.user(),lesson=w.user(),usdc=w.mint(bank),cu=c=>c.publicKey; const open=(o={})=>shelf(new ShopGular(w,o.base)).open({usdc,lesson,stock:2_000_000_000000n,window:7n*DAY,...o});
+import {World,ShopGular,LESSON,shelf,depth,rec,pct,W,T,m,u64,SPL,T22} from './lib.mjs'; const {Keypair,SystemProgram}=W; const P='039',D=1_000000n,DAY=86400n;
+const w=new World(),bank=w.user(),lesson=LESSON,usdc=w.mint(bank),cu=c=>c.publicKey; const open=(o={})=>shelf(new ShopGular(w,o.base)).open({usdc,lesson,stock:2_000_000_000000n,window:7n*DAY,...o});
 const A=await open(),B=await open({base:{share:A,stock:A.stock,stockAuth:A.stockAuth}}); const buyer=(n=1000n)=>{const c=w.user();w.mintTo(usdc,bank,cu(c),n*D);return c}; const cash=c=>w.bal(A.ata(cu(c),SPL,usdc)),stk=g=>w.bal(g.shopStock),coins=(g,c)=>w.bal(g.ata(cu(c)));
 let seq=1n; const run=(ixs,s)=>{try{return w.sendRaw(w.v0([].concat(ixs),s).serialize())}catch(e){return {ok:false,err:'signature missing',logs:[],size:0}}};
 const hold=(g,c,usd=20n,o={})=>{const id=seq++;const r=run(g.holdIx(cu(c),usd*D,id,o),o.signers||[g.shop,c,...(o.bonus===false?[]:[o.key||lesson])]);r.id=id;return r}, refund=(g,c,id,usd,o={})=>run(g.refundIx(cu(c),id,usd,o),o.signers||[g.shop]), claim=(g,c,id,o={})=>run(g.claimIxs(cu(c),id,o),[o.key||c]);
@@ -14,7 +14,8 @@ const refuse=(what,cs,f,re)=>{const a=st(cs),r=f(),same=st(cs)===a;rec(P,what,!r
   const e=buyer(),b0=L(cu(A.shop)),h4=good(hold(A,e)),b1=L(cu(A.shop)); w.pass(7n*DAY); good(claim(A,e,h4.id)); const b2=L(cu(A.shop)); const f=buyer(),e0=L(cu(f)),h5=good(hold(A,f)); w.pass(7n*DAY); good(claim(A,f,h5.id)); 
   rec(P,'SOL for a new customer with a bonus',null,`shop pays ${sol(b0-b1)} at checkout, gets ${sol(b2-b1)} back at the claim, so ${sol(b0-b2)} for good (network fees included). The customer pays ${sol(e0-L(cu(f)))} to claim`); }
 // 2) attacks
-const c1=buyer(),c2=buyer(),thief=buyer(),X=[c1,c2,thief]; const h1=good(hold(A,c1)),h2=good(hold(A,c2,100n));
+const c1=buyer(),c2=buyer(),thief=buyer(),X=[c1,c2,thief]; 
+refuse('forged lesson at the waiting checkout',X,()=>hold(A,c1,20n,{key:thief,edit:k=>{k[15].pubkey=cu(thief)}}),/NoLessonProof/); const h1=good(hold(A,c1)),h2=good(hold(A,c2,100n));
 refuse('claim on day one',X,()=>claim(A,c1,h1.id),/TooEarly/); w.pass(7n*DAY-1n); refuse('claim one second early',X,()=>claim(A,c1,h1.id),/TooEarly/); w.pass(1);
 refuse('refund once the window is over',X,()=>refund(A,c1,h1.id,20n*D),/RefundWindowOver/);
 refuse("claim someone else's reward into my wallet",X,()=>run([A.mkAta(cu(thief),cu(thief)),A.claimIx(cu(c1),h1.id,{sender:cu(thief),edit:k=>{k[7].pubkey=A.ata(cu(thief));k[23].pubkey=A.rec(A.ata(cu(thief)))[0]}})],[thief]),/CoinsMustGo/);

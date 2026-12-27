@@ -17,7 +17,7 @@ const b0=ok(); setM(1.02); const b1=ok(); x=back(cs[1]); rec(P,'2% dividend (mul
 setM(2.04); x=back(cs[2]); rec(P,'2-for-1 split on top (multiplier 2.04)',x.q.ok&&x.o>=amt,`got ${ui(x.o,2.04).toFixed(1)} shares for ${ui(amt,1)} put in before the split`);
 setM(.204); x=back(cs[3]); rec(P,'1-for-10 reverse split',x.q.ok&&x.o>=amt,`raw stock promise kept, ${pct(x.o,amt)}`); setM(1.02);
 // pause
-const s1=JSON.stringify(ok(),(k,v)=>String(v)); w.must([T.createPauseInstruction(K,A.publicKey,[],T22)],[A]); const q=g.back(cs[4]),r2=w.send([g.mkAta(g.shop.publicKey,cs[4].publicKey),g.rewardIx(cs[4].publicKey,1_000000n)],[g.shop]),b2=ok(),t2=b2.pot>b2.need?w.send([g.takeIx(1n)],[g.shop]):{ok:false};
+const s1=JSON.stringify(ok(),(k,v)=>String(v)); w.must([T.createPauseInstruction(K,A.publicKey,[],T22)],[A]); const q=g.back(cs[4]),r2=w.send([g.mkAta(g.shop.publicKey,cs[4].publicKey),g.rewardIx(cs[4].publicKey,1_000000n)],[g.shop,cs[4]]),b2=ok(),t2=b2.pot>b2.need?w.send([g.takeIx(1n)],[g.shop]):{ok:false};
 rec(P,'issuer pauses the stock: everything waits, nothing is lost',!q.ok&&!r2.ok&&!t2.ok&&JSON.stringify(ok(),(k,v)=>String(v))===s1,`swap back, reward and launcher withdrawal all refused (0x43 = paused: ${/0x43\b/.test(q.err)}), books unchanged`);
 w.must([T.createResumeInstruction(K,A.publicKey,[],T22)],[A]); let short=0n,stuck=0,last; for(const c of cs.slice(4)){const z=back(c);if(!z.q.ok){stuck++;console.log(z.q.err)}if(amt-z.o>short)short=amt-z.o;last=z.o} rec(P,'issuer unpauses, everyone leaves in the worst order',!stuck&&short<=3n,`stuck ${stuck}, shortfall ${short} raw, last one out ${pct(last,amt)}`);
 // issuer powers

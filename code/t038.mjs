@@ -1,5 +1,5 @@
-import {World,ShopGular,shelf,depth,rec,pct,W,T,m,u64,SPL,T22,SYS} from './lib.mjs'; const {Keypair,SystemProgram,TransactionInstruction,VersionedTransaction}=W; const P='038';
-const w=new World(),bank=w.user(),lesson=w.user(),usdc=w.mint(bank),cu=c=>c.publicKey,S=2_000_000_000000n; const D=1_000000n; // $1 of test USDC
+import {World,ShopGular,LESSON,shelf,depth,rec,pct,W,T,m,u64,SPL,T22,SYS} from './lib.mjs'; const {Keypair,SystemProgram,TransactionInstruction,VersionedTransaction}=W; const P='038';
+const w=new World(),bank=w.user(),lesson=LESSON,usdc=w.mint(bank),cu=c=>c.publicKey,S=2_000_000_000000n; const D=1_000000n; // $1 of test USDC
 const open=async(o={})=>{const g=await shelf(new ShopGular(w,o.base)).open({usdc,lesson,stock:S,...o}); g.makeTable(); return g}; const A=await open(), B=await open({base:{share:A,stock:A.stock,stockAuth:A.stockAuth},bonus:5000n});
 const buyer=(usd=1000n)=>{const c=w.user(); if(usd)w.mintTo(usdc,bank,cu(c),usd*D); return c}; const cash=c=>w.bal(A.ata(cu(c),SPL,usdc)), coins=(g,c)=>w.bal(g.ata(cu(c)));
 const go=(g,c,price,o={})=>w.sendRaw(w.v0(o.ixs||g.buyIxs(cu(c),price,o),o.signers||[g.shop,c,...(o.bonus===false?[]:[o.key||lesson])],g.table).serialize());
@@ -30,7 +30,7 @@ refuse('two bonus purchases in one transaction',X,()=>go(A,c1,20n*D,{ixs:[...A.b
 refuse('one lesson, bonus at a second shop too',X,()=>go(B,c2,20n*D),/BonusAlreadyUsed/);
 refuse('same, with a different marker account',X,()=>go(B,c2,20n*D,{edit:k=>{k[32].pubkey=cu(thief)}}),/custom program error: 0x5b|0x5b/);
 refuse("another shop's richer terms",X,()=>go(A,c1,20n*D,{edit:k=>{k[25].pubkey=B.terms}}),/AnotherShopsTerms/);
-{ const ev=await open({lesson:thief,base:{share:A,stock:A.stock,stockAuth:A.stockAuth}}); refuse('terms from a shop whose lesson key I own',X,()=>go(A,c1,20n*D,{edit:k=>{k[25].pubkey=ev.terms;k[31].pubkey=cu(thief)},key:thief}),/AnotherShopsTerms/); }
+{ const ev=await open({base:{share:A,stock:A.stock,stockAuth:A.stockAuth}}); refuse('a shop signs its own lessons with a key it made',X,()=>go(ev,c1,20n*D,{edit:k=>{k[31].pubkey=cu(thief)},key:thief}),/NoLessonProof/); }
 refuse('customer rewrites the terms',X,()=>w.send([(()=>{const i=A.termsIx(1n,900000n,1n<<60n,999n);i.keys[1].pubkey=cu(c1);return i})()],[c1]),/NotTheRegisteredShop/);
 { const f=w.mint(thief); w.mintTo(f,thief,cu(c1),1000n*D); const mine=A.ata(cu(c1),SPL,f); refuse('fake USDC',X,()=>go(A,c1,20n*D,{edit:k=>{k[27].pubkey=mine;k[29].pubkey=f}}),/Mint|0x3/); const ft=w.mintTo(f,thief,cu(A.shop),0n); refuse("fake USDC into a fake till in the shop's name",X,()=>go(A,c1,20n*D,{edit:k=>{k[27].pubkey=mine;k[28].pubkey=ft;k[29].pubkey=f}}),/NotTheShops/); }
 refuse('payment sent to my own account',X,()=>go(A,c1,20n*D,{edit:k=>{k[28].pubkey=A.ata(cu(c1),SPL,usdc)}}),/NotTheShops/);

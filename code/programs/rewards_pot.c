@@ -6,6 +6,11 @@
 //   rule kept after every step:  pot >= B - T*floor
 #include "sol.h"
 #define SWAP2_HOOK 0x97c2e61828995db7ULL
+// Gular's lesson key. Only the public half, fixed when the program is built (build.sh turns LESSON_KEY into these four words)
+#if !defined(LESSON0) || !defined(LESSON1) || !defined(LESSON2) || !defined(LESSON3)
+#error "build with build.sh and LESSON_KEY set to Gular's lesson public key"
+#endif
+#define ISLESSON(a) KEYIS(a,LESSON0,LESSON1,LESSON2,LESSON3)
 #define ISDBC(a) (KEYIS(a,0xb7b1f724a50c6009ULL,0x33a03a97c3b1ccd6ULL,0xb5c91c60da03190dULL,0x49d1cab462c6e3deULL))
 #define GATE_LEN 192   // + waiting(8): stock set aside for unclaimed rewards, limit(8): 90% of the stock that completes the curve, extra(8): most pot a reward can need, per 2^30
 #define U(p) (*(u64*)(p))
@@ -46,6 +51,7 @@ INL void closepend(Acc*p,Acc*to){ for(int i=0;i<PEND_LEN/8;i++) U(p->data+8*i)=0
 u64 entrypoint(u8*in){
   Acc a[33]; u8*d,*pid; u64 l; u64 r=parse(in,a,33,&d,&l,&pid); if(r) FAIL(7100);
   u64 n=U(in); if(l<8) FAIL(7101); u64 tag=U(d); Acc*g=&a[0];
+  if(tag==1) FAIL(7104); // no reward without a payment. Only checkout (5) and claim (9) turn into a reward further down
   if(tag==0){ // init: 0 shop(s) 1 mint(s) 2 gate 3 pool 4 system 5 config 6 pot | tag, rent, bump
     if(n!=7||l<17||!a[0].signer||!a[1].signer) FAIL(7102); Acc*c=&a[5],*p=&a[3],*pot=&a[6];
     if(!ISDBC(p->owner)||!ISDBC(c->owner)||p->len!=424||c->len<1048||!KEYEQ(p->data+72,c->key)||!KEYEQ(p->data+136,a[1].key)) FAIL(7010);
@@ -64,13 +70,13 @@ u64 entrypoint(u8*in){
   if(!KEYEQ(g->owner,pid)||g->len!=GATE_LEN) FAIL(7001);
   if(G_OPEN(g)) FAIL(7006);
   u64 t0=0x65746167ULL; u8 gb=(u8)G_BUMP(g); Seed gs[3],gss; gs[0].addr=(u64)&t0;gs[0].len=4;gs[1].addr=(u64)(g->data+32);gs[1].len=32;gs[2].addr=(u64)&gb;gs[2].len=1;gss.addr=(u64)gs;gss.len=3;
-  if(tag==6){ // shop sets its checkout terms: 0 gate 1 shop(s) 2 terms 3 shop's payment account 4 lesson key 5 system | tag, rate, bonus_rate, max_bonus, bonuses_left, window, level, discount, rent
-    // terms ["shop",mint]: mint(32) pay(32) lesson(32) rate(8) bonus_rate(8) max_bonus(8) left(8) window(8, seconds) level(8) discount(8, 1/10000). Rates are raw stock per 1,000,000 raw payment
-    if(n!=6||l<72||U(d+40)>90*86400ULL||U(d+56)>=10000||!a[1].signer||!KEYEQ(a[1].key,g->data)) FAIL(7002); Acc*t=&a[2];
-    if(t->len==0){ r=create_pda(&a[1],t,&a[5],pid,0x706f6873ULL,4,g->data+32,0,TERMS_LEN,U(d+64)); if(r) return r; t->len=TERMS_LEN; cpy32(t->data,g->data+32); }
+  if(tag==6){ // shop sets its checkout terms: 0 gate 1 shop(s) 2 terms 3 shop's payment account 4 system | tag, rate, bonus_rate, max_bonus, bonuses_left, window, level, discount, rent
+    // terms ["shop",mint]: mint(32) pay(32) unused(32) rate(8) bonus_rate(8) max_bonus(8) left(8) window(8, seconds) level(8) discount(8, 1/10000). Rates are raw stock per 1,000,000 raw payment
+    if(n!=5||l<72||U(d+40)>90*86400ULL||U(d+56)>=10000||!a[1].signer||!KEYEQ(a[1].key,g->data)) FAIL(7002); Acc*t=&a[2];
+    if(t->len==0){ r=create_pda(&a[1],t,&a[4],pid,0x706f6873ULL,4,g->data+32,0,TERMS_LEN,U(d+64)); if(r) return r; t->len=TERMS_LEN; cpy32(t->data,g->data+32); }
     else if(!KEYEQ(t->owner,pid)||t->len!=TERMS_LEN||!KEYEQ(t->data,g->data+32)) FAIL(7030);
     if(a[3].len<165||!KEYEQ(a[3].data+32,a[1].key)) FAIL(7034);
-    cpy32(t->data+32,a[3].key); cpy32(t->data+64,a[4].key); for(int i=0;i<7;i++) U(t->data+96+8*i)=U(d+8+8*i); return 0; }
+    cpy32(t->data+32,a[3].key); for(int i=0;i<7;i++) U(t->data+96+8*i)=U(d+8+8*i); return 0; }
   u64 spend=l>=16?U(d+8):0,claim=0;
   if(tag==5){ // checkout: the 25 reward accounts, then 25 terms 26 customer(s) 27 customer's payment account 28 shop's payment account 29 payment mint 30 its token program, and with a bonus 31 lesson key(s) 32 bonus marker
               // | tag, price, min_out, mode, max_lock, rent, bump and padding, marker rent, perk 0 or 1, most to pay
@@ -81,7 +87,7 @@ u64 entrypoint(u8*in){
     if(U(d+64)){ r=perk(g,t,&a[23],&a[7],cu,pid,&price); if(r) return r; } if(price>U(d+72)) FAIL(7053); // the customer signed for this much at most
     if(U(t->data+128)) FAIL(7040);  // this shop takes returns: the reward has to wait
     spend=muldiv(price,U(t->data+96),1000000ULL,&rem);
-    if(n==33){ if(!a[31].signer||!KEYEQ(a[31].key,t->data+64)) FAIL(7031);                  // no lesson, or forged
+    if(n==33){ if(!a[31].signer||!ISLESSON(a[31].key)) FAIL(7031);                  // no lesson, or forged
       if(a[23].len) FAIL(7038);                                                            // not a first purchase here
       if(KEYEQ(a[32].owner,pid)) FAIL(7032);                                               // this wallet already used its bonus
       if(!U(t->data+120)) FAIL(7033); U(t->data+120)--;                                    // shop's cap used up
@@ -100,7 +106,7 @@ u64 entrypoint(u8*in){
     if(!KEYEQ(a[11].key,pot->data)||!KEYEQ(a[9].data+32,a[1].key)) FAIL(7015);
     u64 hold=U(d+56); if(hold){ if(n!=17) FAIL(7103); r=perk(g,t,&a[15],&a[16],cu,pid,&price); if(r) return r; } if(price>U(d+64)) FAIL(7053);
     amt=muldiv(price,U(t->data+96),1000000ULL,&rem);
-    if(n==17&&!hold){ if(!a[15].signer||!KEYEQ(a[15].key,t->data+64)) FAIL(7031); if(KEYEQ(a[16].owner,pid)) FAIL(7032); if(!U(t->data+120)) FAIL(7033); U(t->data+120)--;
+    if(n==17&&!hold){ if(!a[15].signer||!ISLESSON(a[15].key)) FAIL(7031); if(KEYEQ(a[16].owner,pid)) FAIL(7032); if(!U(t->data+120)) FAIL(7033); U(t->data+120)--;
       bonus=muldiv(price,U(t->data+104),1000000ULL,&rem); if(bonus>U(t->data+112)) bonus=U(t->data+112); amt+=bonus;
       r=create_pda(&a[1],&a[16],&a[13],pid,0x64657375ULL,4,cu->key,0,8,U(d+48)); if(r) return r; }
     if(!amt||amt<U(d+16)) FAIL(7017); u64 extra=muldiv(amt,G_EXTRA(g),1ULL<<30,&rem)+4;
@@ -126,7 +132,7 @@ u64 entrypoint(u8*in){
     if(now()<U(w+120)) FAIL(7046); if(!KEYEQ(a[26].key,g->data)) FAIL(7002); if(a[7].len<165||!KEYEQ(a[7].data+32,w)) FAIL(7036);
     { volatile u64 at[4]; at[0]=0xf189244e8f25978cULL; at[1]=0x830d8e1429103dbbULL; at[2]=0x8410ffda99135a0bULL; at[3]=0x59f8e9dbd87b8e04ULL; u64 f[4]; u8 b; Seed s[3]; s[0].addr=(u64)w;s[0].len=32;s[1].addr=(u64)a[13].key;s[1].len=32;s[2].addr=(u64)a[10].key;s[2].len=32; if(sol_try_find_program_address(s,3,(u8*)at,(u8*)f,&b)||!KEYEQ(f,a[7].key)) FAIL(7036); } // the customer's normal coin account, not one the sender made up
     spend=U(w+104); G_WAIT(g)-=spend+U(w+112); tag=1; n=25; claim=1; }
-  if(tag==1||tag==2){ // 1 reward: 0 gate 1 shop 2 dbc | 15 DBC | 4 hook | 22 pot 23 record 24 system | tag, amount, min_out, mode, max_lock, rent, bump
+  if(tag==1||tag==2){ // 1 reward, from checkout or claim only: 0 gate 1 shop 2 dbc | 15 DBC | 4 hook | 22 pot 23 record 24 system | tag, amount, min_out, mode, max_lock, rent, bump
                       // 2 swap back: same accounts with the customer at 1, no 24 | tag, coins, min_total, mode
     if(n!=(tag==1?25:24)||l<(tag==1?49:32)) FAIL(7103); Acc*who=&a[1],*pot=&a[22],*rec=&a[23],*src=&a[6],*dst=&a[7];
     if(!who->signer||(tag==1&&!claim&&!KEYEQ(who->key,g->data))) FAIL(7002);

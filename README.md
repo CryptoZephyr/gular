@@ -24,14 +24,18 @@ You need Node 20 or newer, Python 3 and clang.
     cd code
     bash run.sh
 
-The first run installs the test packages from `package-lock.json` and compiles the programs. After that it takes about 45 seconds. Compiled programs go to `code/build/` and full test output goes to `code/out/`. Neither is in the repo, so clang is needed on a fresh copy.
+The first run installs the test packages from `package-lock.json`, makes a throwaway lesson key and compiles the programs with it. After that it takes about 45 seconds. Compiled programs go to `code/build/` and full test output goes to `code/out/`. Neither is in the repo, so clang is needed on a fresh copy.
 
 Expect one line that starts with `BAD`. It is test 033, which shows what goes wrong if the curve is ever allowed to complete. The fix for it is tested in the same file.
 
 Two tests are not part of `run.sh`:
 
-- `node tdeploy.mjs` checks that Solana's real program loader accepts our compiled files. Run `bash build.sh` first.
+- `node tdeploy.mjs` checks that Solana's real program loader accepts our compiled files. Run `bash run.sh` first.
 - `INVENT_DIR=<your clone of MeteoraAg/meteora-invent> node tinvent.mjs` runs Invent's own launch code against our hook.
+
+## The lesson key
+
+The rewards program accepts lessons signed by one key only, Gular's. Its public half is set when the program is built: `LESSON_KEY=<public key> bash build.sh`. The private half stays on the lesson server.
 
 ## Keep out of this repo
 

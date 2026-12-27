@@ -1,6 +1,6 @@
-import {World,ShopGular,shelf,rec,pct,T,T22,SPL} from './lib.mjs'; const P='038'; const D=1_000000n; let seed=9; const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648; const cu=c=>c.publicKey;
+import {World,ShopGular,LESSON,shelf,rec,pct,T,T22,SPL} from './lib.mjs'; const P='038'; const D=1_000000n; let seed=9; const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648; const cu=c=>c.publicKey;
 // stock at $100. A sale of price p puts p*2% (reward) and p*bonus% into the curve. ramp = how much stock the 1.25x climb takes
-const mk=async(ramp,bonus=500n,left=50n)=>{const w=new World(),bank=w.user(),lesson=w.user(),usdc=w.mint(bank); const g=await shelf(new ShopGular(w,{quote:ramp})).open({usdc,lesson,bonus,left,stock:ramp*50n}); g.makeTable(); const start=w.bal(g.shopStock);
+const mk=async(ramp,bonus=500n,left=50n)=>{const w=new World(),bank=w.user(),lesson=LESSON,usdc=w.mint(bank); const g=await shelf(new ShopGular(w,{quote:ramp})).open({usdc,lesson,bonus,left,stock:ramp*50n}); g.makeTable(); const start=w.bal(g.shopStock);
   const buy=(usd,b=true)=>{const c=w.user();w.mintTo(usdc,bank,cu(c),usd*D);const r=w.sendRaw(w.v0(g.buyIxs(cu(c),usd*D,{bonus:b}),[g.shop,c,...(b?[lesson]:[])],g.table).serialize());if(!r.ok)throw Error(r.err);const bk=g.books();if(bk.pot<bk.need)throw Error('SHORT');return {c,put:g.record(cu(c)).b}};
   const out=x=>{const r=g.back(x.c);if(!r.ok)throw Error(r.err);const bk=g.books();if(bk.pot<bk.need)throw Error('SHORT');return x.got=w.bal(g.stockAta(cu(x.c)))}; return {w,g,buy,out,start,usdc}};
 const sum=a=>a.reduce((x,y)=>x+y,0n), put=99_000000n/100n; // $1000 sale at 7% of $100 stock = 0.7 stock
