@@ -1,0 +1,16 @@
+node_modules/
+code/build/
+code/out/
+target/
+dist/
+.next/
+.env
+.env.*
+!.env.example
+*keypair*.json
+*wallet*.json
+id.json
+keys/
+*.pem
+*.key
+.DS_Store

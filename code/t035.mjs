@@ -1,0 +1,27 @@
+import {World,PotGular,shelf,rec,pct} from './lib.mjs';
+const P='035'; let seed=11; const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648; const ri=(a,b)=>BigInt(Math.floor(a+rnd()*(b-a)));
+const books=g=>{const b=g.books(); if(b.pot<b.need)throw Error('POT SHORT '+JSON.stringify(b,(k,v)=>String(v))); return b};
+// 1) everyone leaves, worst order: joined last, leaves last
+for(const [name,fill,wrap] of [['ramp, 99% full',99n,shelf],['ramp plus flat top, 3x the ramp',300n,shelf]]){ const w=new World(),g=await wrap(new PotGular(w)).setup(900_000_000000n); const N=100,amt=g.quote*fill/100n/BigInt(N); const s0=w.bal(g.shopStock),cs=[];
+  for(let i=0;i<N;i++){const c=w.user();g.reward(c.publicKey,amt);books(g);cs.push(c)} const b=books(g),locked=b.pot,put=amt*BigInt(N);
+  let short=0n,got=0n,stuck=0,raw=1e9; for(const c of cs){const r=g.back(c);if(!r.ok){stuck++;console.log(r.err)}books(g);const o=w.bal(g.stockAta(c.publicKey));got+=o;if(amt-o>short)short=amt-o; raw=Number(o)/Number(amt)*100}
+  const left=w.bal(g.pot); rec(P,`${name}, ${N} customers leave in the worst order`,!stuck&&short<=3n,`biggest shortfall ${short} raw units (0.00000${short} stock), last one out ${raw.toFixed(1)}%, stuck ${stuck}; pot locked ${pct(locked,put)} of rewards, used ${pct(locked-left,put)}, ${pct(left,put)} free to take back; customers got ${pct(got,put)}`); }
+// 2) random lives: uneven sizes, dust, repeat rewards, partial swap backs, some direct sales on Meteora
+let minGap=0n,runs=0,backs=0,rew=0,stuck=0,maxR=0; const T0=Date.now();
+for(let run=0;run<24;run++){ const w=new World(),g=await shelf(new PotGular(w)).setup(5000_000_000000n); const P2=[],fill=[.6,1,3][run%3]; for(let i=0;i<20;i++){P2.push({k:w.user(),b:0n,t:0n,floorDue:0n,got:0n})} 
+  const cap=Number(g.quote)*fill/60;
+  const leave=(p,x)=>{const h=w.bal(g.ata(p.k.publicKey)); if(h===0n)return; if(!x||x>h)x=h; const rcd=g.record(p.k.publicKey); const due=rcd.b*x/rcd.t; const s=w.bal(g.stockAta(p.k.publicKey)); const r=g.back(p.k,x); backs++; if(!r.ok){ stuck++; console.log('STUCK',x,h,r.err); return} const o=w.bal(g.stockAta(p.k.publicKey))-s; if(due-o>minGap)minGap=due-o; 
+     books(g)};
+  for(let i=0;i<120;i++){ const p=P2[Math.floor(rnd()*20)]; const q=rnd(); if(q<.6){const a=rnd()<.15?ri(2,400):ri(cap*.2,cap*1.8); const before=g.record(p.k.publicKey)?.b??0n; const r=w.send([g.mkAta(g.shop.publicKey,p.k.publicKey),g.rewardIx(p.k.publicKey,a)],[g.shop]); if(!r.ok){console.log('REWARD REFUSED',a,r.err);stuck++;continue} rew++; const b=books(g); if(b.B>10n**9n)maxR=Math.max(maxR,Number(b.need)/Number(b.B))}
+    else if(q<.95){leave(p,rnd()<.5?undefined:ri(1,Number(w.bal(g.ata(p.k.publicKey)))+1))} else {const h=w.bal(g.ata(p.k.publicKey)); if(h>1000n){const r=g.sell(p.k,h/3n); if(!r.ok)stuck++; books(g)}} }
+  const o=[...P2].sort(()=>rnd()-.5); for(const p of o)leave(p); const b=books(g); const direct=b.B; runs++; if(b.T!==0n||b.B!==0n)rec(P,'records left over',false,JSON.stringify(b,(k,v)=>String(v))); }
+rec(P,`${runs} random runs: dust, repeats, partial swap backs, direct sales`,!stuck&&minGap<=3n,`${rew} rewards, ${backs} swap backs, ${stuck} stuck, biggest shortfall ${minGap} raw units; pot needed at most ${(maxR*100).toFixed(1)}% of rewards still held`);
+// 3) the most expensive pattern for the launcher: cheap early coins leave, new rewards refill at the top price, still on the ramp
+{ const w=new World(),g=await shelf(new PotGular(w)).setup(5000_000_000000n); const N=20,sl=g.quote*99n/100n/BigInt(N); let q=[]; let first; const st=()=>BigInt(g.state().quoteReserve.toString()); for(let i=0;i<N;i++){const c=w.user();g.reward(c.publicKey,sl);q.push(c)} first=books(g); const full=st();
+  let max=0; for(let k=0;k<80;k++){ g.back(q.shift()); const c=w.user(); const a=(full-st())*10000n/9975n; g.reward(c.publicKey,a); q.push(c); const b=books(g); max=Math.max(max,Number(b.need)/Number(b.B)) }
+  const b=books(g); let short=0n; for(const c of q.reverse()){const due=g.record(c.publicKey).b;g.back(c);const o=w.bal(g.stockAta(c.publicKey));if(due-o>short)short=due-o;books(g)}
+  rec(P,'steady churn on the ramp: old customers leave, new ones join at the top',short<=3n,`pot needed climbs from ${pct(first.need,first.B)} to ${(max*100).toFixed(1)}% of rewards held (model said 11.7%), promise still kept, shortfall ${short} raw`); }
+// 4) price of $1 of rewards at each stage
+{ const w=new World(),g=await shelf(new PotGular(w)).setup(900_000_000000n); const out=[]; for(const to of [1,25,50,75,99,200]){ const have=Number(BigInt(g.state().quoteReserve.toString()))/Number(g.quote)*100; if(to-have>1.2){g.reward(w.user().publicKey,BigInt(Math.floor(Number(g.quote)*(to-have-1)/100)))} const b0=books(g),p0=w.bal(g.shopStock); const a=g.quote/100n; g.reward(w.user().publicKey,a); const used=p0-w.bal(g.shopStock); out.push(`${to}%: ${pct(used-a,a)}`)} rec(P,'extra stock locked for the next $1 of rewards, by how full the ramp is',null,out.join(', ')); }
+// 5) the program itself refuses to let the curve complete
+{ const w=new World(),g=await new PotGular(w).setup(900_000_000000n); let ok=0,err; for(let i=0;i<20;i++){const c=w.user();const r=w.send([g.mkAta(g.shop.publicKey,c.publicKey),g.rewardIx(c.publicKey,g.quote/20n)],[g.shop]); if(r.ok)ok++;else{err=r.err;break}} rec(P,'plain curve with no flat top: rewards stop before it completes',/CurveNearlyComplete/.test(err),`stopped at ${ok*5}% full: ${err?.split('|')[1]}`); }

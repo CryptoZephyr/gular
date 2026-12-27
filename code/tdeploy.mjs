@@ -1,0 +1,10 @@
+// Deploys our two files the way devnet does: buffer, write in chunks, then the real loader's DeployWithMaxDataLen check
+import {World,W,LOADER,pda,m,rec} from './lib.mjs'; import {readFileSync} from 'node:fs'; const {Keypair,SystemProgram,TransactionInstruction,PublicKey}=W;
+const u32=n=>{const b=Buffer.alloc(4);b.writeUInt32LE(n);return b},u64=n=>{const b=Buffer.alloc(8);b.writeBigUInt64LE(BigInt(n));return b};
+for(const f of ['gular_hook.so','gular_rewards_pot.so','GARBAGE']){ const w=new World(),p=w.user(),buf=Keypair.generate(),prog=Keypair.generate(); let code=readFileSync(`build/${f==='GARBAGE'?'gular_hook.so':f}`); if(f==='GARBAGE'){code=Buffer.from(code);code.fill(0xff,200,1200)}
+  const c=w.svm.getClock();c.slot=10n;w.svm.setClock(c); const R=n=>Number(w.svm.minimumBalanceForRentExemption(BigInt(n)));
+  w.must([SystemProgram.createAccount({fromPubkey:p.publicKey,newAccountPubkey:buf.publicKey,lamports:R(code.length+37),space:code.length+37,programId:LOADER}),new TransactionInstruction({programId:LOADER,keys:[m(buf.publicKey,1),m(p.publicKey)],data:u32(0)})],[p,buf]);
+  let n=0;for(let i=0;i<code.length;i+=900){const d=code.subarray(i,i+900);w.must([new TransactionInstruction({programId:LOADER,keys:[m(buf.publicKey,1),m(p.publicKey,0,1)],data:Buffer.concat([u32(1),u32(i),u64(d.length),d])})],[p]);n++}
+  const pd=pda([prog.publicKey],LOADER)[0], Y=s=>new PublicKey(s);
+  const r=w.send([SystemProgram.createAccount({fromPubkey:p.publicKey,newAccountPubkey:prog.publicKey,lamports:R(36),space:36,programId:LOADER}),new TransactionInstruction({programId:LOADER,keys:[m(p.publicKey,1,1),m(pd,1),m(prog.publicKey,1),m(buf.publicKey,1),m(Y('SysvarRent111111111111111111111111111111111')),m(Y('SysvarC1ock11111111111111111111111111111111')),m(SystemProgram.programId),m(p.publicKey,0,1)],data:Buffer.concat([u32(2),u64(code.length)])})],[p,prog],1400000);
+  rec('deploy',f,f==='GARBAGE'?!r.ok:r.ok,`${r.ok?'accepted':'refused: '+r.err}; ${code.length} bytes, ${n} writes, rent ${(R(code.length+45)/1e9).toFixed(3)} SOL`); if(!r.ok)console.log(r.logs.slice(-4).join('\n').slice(0,500)); }

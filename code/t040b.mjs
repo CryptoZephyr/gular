@@ -1,0 +1,31 @@
+import {World,ShopGular,shelf,rec,SPL} from './lib.mjs'; const P='040',D=1_000000n,DAY=86400n; let seed=40; const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648,cu=c=>c.publicKey;
+// stock is $100 a unit here: 2% reward = 200 raw per $1, so dollars = raw/10000
+const usdOf=s=>Number(s)/10000, r=.02,b=.05;
+const mk=async(w,o)=>{const bank=w.user(),lesson=w.user(),usdc=w.mint(bank);const g=await shelf(new ShopGular(w,{quote:o.ramp})).open({usdc,lesson,left:100000n,stock:o.ramp*300n,...o});g.makeTable();g.bank=bank;g.lesson=lesson;return g};
+const sale=(w,g,c,usd,kind,id)=>{ // kind: plain, bonus, perk. Returns true if it went through
+  const o={perk:kind==='perk',bonus:kind==='bonus',most:kind==='perk'?usd*D-usd*D*BigInt(g.disc)/10000n:usd*D}; w.mintTo(g.usdc,g.bank,cu(c),usd*D); const s=[g.shop,c,...(kind==='bonus'?[g.lesson]:[])];
+  if(!g.window&&!w.acc(g.ata(cu(c))))w.must([g.mkAta(cu(g.shop),cu(c))],[g.shop]);
+  return w.sendRaw(w.v0([g.window?g.holdIx(cu(c),usd*D,id,o):g.buyIx(cu(c),usd*D,o)],s,g.table).serialize())};
+// 1) one person: earn the level, use the discount once, swap everything back
+for(const [d,one] of [[1000,500n],[1000,50000n]]){ const w=new World(),g=await mk(w,{ramp:4_000000n,window:0n,level:100_000n,discount:BigInt(d)}); g.disc=d; const c=w.user(),s0=w.bal(g.shopStock); let x=sale(w,g,c,500n,'plain'); if(!x.ok)throw Error(x.err); x=sale(w,g,c,one,'perk'); if(!x.ok)throw Error(x.err); const paid=Number(w.bal(g.till))/1e6; const y=g.back(c); if(!y.ok)throw Error(y.err); const got=usdOf(w.bal(g.stockAta(cu(c)))),k=g.books(); w.must([g.takeIx(k.pot-k.need)],[g.shop]); const list=500+Number(one),cost=list-paid+usdOf(s0-w.bal(g.shopStock)); 
+  rec(P,`spend $500 to earn the level, use 10% off once on $${one}, swap everything back`,cost/list<=.1225,`shop gave $${cost.toFixed(2)} on $${list} of goods (${(cost/list*100).toFixed(1)} cents per $1), customer got $${got.toFixed(2)} of stock and $${(list-paid).toFixed(0)} off`); }
+// 2) random shops with perks, bonuses, waits, refunds, swap backs, sales straight on Meteora, launcher taking every spare unit
+let n={plain:0,bonus:0,perk:0,refused:0,refund:0,claim:0,back:0,direct:0},worst=0,short=0n; const best={plain:0,bonus:0,perk:0};
+for(let run=0;run<8;run++){ const w=new World(),ramp=[4_000000n,15_000000n,1_500000n,40_000000n][run%4],win=run%2?7n*DAY:0n,disc=[500,1000,2000,300][run>>1],lv=[50_000n,100_000n,20_000n,300_000n][run>>1]; const g=await mk(w,{ramp,window:win,level:lv,discount:BigInt(disc)}); g.disc=disc; const s0=w.bal(g.shopStock); let id=1n,cap=0,list=0,off=0; const ps=[],wait=[],now=()=>w.svm.getClock().unixTimestamp;
+  const ok=()=>{const k=g.books();if(k.pot<k.need)throw Error('POT SHORT');return k}, go=(i,s)=>{const x=w.sendRaw(w.v0([].concat(i),s).serialize());if(!x.ok)throw Error(x.err+x.logs.slice(-4).join('\n'));ok();return x};
+  const back=p=>{const c=cu(p.c),o=g.record(c).b,h=w.bal(g.stockAta(c));const x=g.back(p.c);if(!x.ok)throw Error(x.err);ok();n.back++;const got=w.bal(g.stockAta(c))-h;if(o-got>short)short=o-got};
+  for(let i=0;i<18;i++)ps.push({c:w.user(),first:true});
+  for(let i=0;i<90;i++){ const p=ps[Math.floor(rnd()*ps.length)],c=cu(p.c),usd=BigInt(1+Math.floor(rnd()*900)),rc=g.record(c),bal=w.bal(g.ata(c)); 
+    const should=!!rc&&rc.t>0n&&(bal>=rc.t?rc.b:rc.b*bal/rc.t+(rc.b*bal%rc.t?1n:0n))>=lv; let kind=rnd()<.6?'perk':p.first&&!rc?'bonus':'plain';
+    let x=sale(w,g,p.c,usd,kind,id); if(kind==='perk'){ if(x.ok!==should)throw Error(`perk ${x.ok?'given':'refused'} wrongly: ${x.err}`); if(!x.ok){n.refused++;kind='plain';x=sale(w,g,p.c,usd,kind,id)} } if(!x.ok)throw Error(kind+' '+x.err+x.logs.slice(-4).join('\n')); ok(); n[kind]++; if(kind==='bonus')p.first=false;
+    const U=Number(usd),dd=disc/1e4,e={id,p,usd:U,kind}; id++; const mc=kind==='perk'?dd+1.25*r*(1-dd):kind==='bonus'?1.25*(r+b):1.25*r; if(win){e.mc=mc;wait.push(e)} else {list+=U;cap+=U*mc;if(kind==='perk')off+=U*dd}
+    if(win&&rnd()<.25){const e=wait[Math.floor(rnd()*wait.length)],q=g.waiting(cu(e.p.c),e.id);if(q.ready>now()){go(g.refundIx(cu(e.p.c),e.id,q.price),[g.shop]);wait.splice(wait.indexOf(e),1);n.refund++}}
+    w.pass(Math.floor(rnd()*86400*2)); for(let j=0;j<wait.length;j++){const e=wait[j];if(g.waiting(cu(e.p.c),e.id).ready<=now()&&rnd()<.7){go(g.claimIxs(cu(e.p.c),e.id),[e.p.c]);n.claim++;list+=e.usd;cap+=e.usd*e.mc;if(e.kind==='perk')off+=e.usd*disc/1e4;wait.splice(j--,1)}}
+    if(rnd()<.12){const q=ps[Math.floor(rnd()*ps.length)];if(w.bal(g.ata(cu(q.c)))>0n&&g.record(cu(q.c))?.b)back(q)} if(rnd()<.08){const q=ps[Math.floor(rnd()*ps.length)],h=w.bal(g.ata(cu(q.c)));if(h>10n){const x=g.sell(q.c,h/3n);if(!x.ok)throw Error(x.err);w.must([g.syncIx(cu(q.c))],[g.shop]);ok();n.direct++}}
+    const k=ok();if(rnd()<.4&&k.pot>k.need){w.must([g.takeIx(k.pot-k.need)],[g.shop]);ok()} }
+  w.pass(8n*DAY); while(wait.length){const e=wait.pop();go(g.claimIxs(cu(e.p.c),e.id),[e.p.c]);n.claim++;list+=e.usd;cap+=e.usd*e.mc;if(e.kind==='perk')off+=e.usd*disc/1e4} let k=ok(); w.must([g.takeIx(k.pot-k.need)],[g.shop]); const cost=off+usdOf(s0-w.bal(g.shopStock)); if(cost>cap+1)throw Error(`cost ${cost} above cap ${cap}`); worst=Math.max(worst,cost/cap);
+  for(const p of ps)if(w.bal(g.ata(cu(p.c)))>0n)back(p); k=ok(); if(k.B||k.T||k.wait)throw Error('books not empty'); }
+rec(P,'8 random shops, half with a return window',short<=3n,`${n.plain} plain, ${n.bonus} bonus and ${n.perk} perk sales, ${n.refused} perk asks refused and every one of them rightly, ${n.refund} refunds, ${n.claim} claims, ${n.back} swap backs, ${n.direct} direct sales. Pot never short, biggest shortfall ${short} raw units, books end at zero`);
+rec(P,'what those shops gave away against my upper limit',worst<=1,`at most ${(worst*100).toFixed(0)}% of it`);
+// 3) the limit per $1 of list price, and the margin a shop needs
+const lim=(r,b,d)=>[1.25*(r+b),d+1.25*r*(1-d)]; for(const [r,b,d] of [[.02,.05,.05],[.02,.05,.1],[.02,.05,.2],[.05,.05,.1]]){const [x,y]=lim(r,b,d);rec(P,`most a shop gives per $1: ${r*100}% reward, ${b*100}% lesson bonus, ${d*100}% off`,null,`${(x*100).toFixed(2)} cents on a bonus sale, ${(y*100).toFixed(2)} cents on a perk sale. Safe above a ${(Math.max(x,y)*100).toFixed(2)}% margin`)}
