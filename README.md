@@ -13,6 +13,7 @@ Everything here has run in a local simulator only (LiteSVM), with fake balances.
 - `code/programs/rewards.c` the first rewards program, kept because the early tests use it
 - `code/programs/evil_hook.c` a bad hook, used only to attack ours in a test
 - `code/t*.mjs` and `code/extras.mjs` the tests
+- `code/devnet.mjs` deploys to devnet and runs the seven proofs. `code/devnet-local.mjs` lets it rehearse on the simulator
 - `inputs/` Meteora's programs, which the tests load
 - [RESULTS.md](RESULTS.md) every result, what failed and what the build must do
 - [INVENT.md](INVENT.md) what Meteora Invent can and can't do for the launch
@@ -33,9 +34,22 @@ Two tests are not part of `run.sh`:
 - `node tdeploy.mjs` checks that Solana's real program loader accepts our compiled files. Run `bash run.sh` first.
 - `INVENT_DIR=<your clone of MeteoraAg/meteora-invent> node tinvent.mjs` runs Invent's own launch code against our hook.
 
+## Run on devnet
+
+`devnet.mjs` deploys both programs, launches a coin and runs seven proofs, printing a transaction link for each. It stops if the network isn't devnet. You need the same tools as for the tests.
+
+    cd code
+    npm ci
+    node devnet.mjs --local    # rehearsal on the simulator, nothing leaves your machine
+    node devnet.mjs            # devnet
+
+If there's no wallet at `~/.config/gular-devnet/wallet.json`, the first devnet run makes one. It needs at least 0.6 devnet SOL to start, and prints the address to fund if there isn't enough. Get SOL from https://faucet.solana.com and run it again. A full run cost about 0.28 SOL in a rehearsal priced at devnet's rent on Dec 27, 2026.
+
+Keep that wallet file and never share it, because the programs' upgrade key and the lesson key are both worked out from it. If a run stops halfway, run it again and it picks up where it stopped. `--new-coin` launches another coin on the same programs. `RPC_URL` sets another devnet node and `GULAR_KEYS` another wallet folder. The links are saved to `code/out/proofs-devnet.md`.
+
 ## The lesson key
 
-The rewards program accepts lessons signed by one key only, Gular's. Its public half is set when the program is built: `LESSON_KEY=<public key> bash build.sh`. The private half stays on the lesson server.
+The rewards program accepts lessons signed by one key only, Gular's. Its public half is set when the program is built: `LESSON_KEY=<public key> bash build.sh`. The private half stays on the lesson server. `devnet.mjs` works it out from the wallet file.
 
 ## Keep out of this repo
 
