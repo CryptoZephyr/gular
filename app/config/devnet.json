@@ -1,0 +1,34 @@
+{
+  "hook": "Bfn7uwcGvrwqzhn2s3ATYoUM4CK6i2jBQmphkNh2Hb4B",
+  "rewards": "GMkfsbMBJtWTnGR4wJoEbJ7PYnBG6Fsf1kxpkeSQLusM",
+  "testStock": "Ft37ahat1cR4b2VFyX3ebGaEfb6VxAskpWeHpYjtnuDZ",
+  "testUsdc": "GKwtB1K3PzhTGVXxHjMnF6TvDFw34syLfqdgZm6VhPfD",
+  "lesson": "Eqk6m4rb6ZjpufmW1Etowv7XwuodU98wXE75nR8DVn3c",
+  "faucet": "7zSWaSVLPAKCwEr7wRRGYYBJ7gs7jYb6jh5iFZncBqZP",
+  "terms": {
+    "rate": 200,
+    "bonus": 500,
+    "maxBonus": 50000,
+    "level": 10000,
+    "off": 500
+  },
+  "curveStock": 5000000,
+  "shops": {
+    "paper": {
+      "shop": "HXCG5hYJ5bSm4oTZA9m1353awktGzji6GTRFuU3otEag",
+      "mint": "DQXRzN7yBHcBUYAQmB28Aih6eDdLJ39tDpbj4LXyPThw",
+      "config": "5zUWHtEeDhWsrxEebHKerHh9aCTRbQYjSeZax3bJ3v43",
+      "pool": "2c75M172Ex9Rw3L2Dy9CrKtGtAtnVkophdvXzsAFh826",
+      "table": "FRhTATPQcofpXkbbN5Q6mCQC4CwRzHbGzNX1PfWvsqL4",
+      "returnSeconds": 0
+    },
+    "brim": {
+      "shop": "9LXQK24LV2nAgcX9s7XZ8pivyhbKVQVSHX4kYqtnQite",
+      "mint": "GtbwV1zJxgRFeFyWG5HsLWue5oyo8znxa8CfoACPNTLe",
+      "config": "86FxxQNy5JDYcKsKX5bXg3xYNRYnAbmVZVetuER3cE8k",
+      "pool": "8TbdAKo1uhs4ekMbJmmLfEfBT89URo3Ey9APLqRtsw3Z",
+      "table": "2eg787f15JmtWrJLfbE1ipEQMEDZPer66DKJwjg5LiUv",
+      "returnSeconds": 120
+    }
+  }
+}

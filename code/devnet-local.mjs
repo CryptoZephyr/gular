@@ -16,6 +16,11 @@ export function localNet({sol=1}={}){
   const conn={ local:true, svm,
     getAccountInfo:async k=>{const a=svm.getAccount(k.toBase58()); return a.exists?{data:Buffer.from(a.data),owner:new PublicKey(a.programAddress),lamports:Number(a.lamports),executable:a.executable}:null},
     getBalance:async k=>Number(svm.getBalance(k.toBase58())??0n),
+    getMultipleAccountsInfo:async keys=>Promise.all(keys.map(k=>conn.getAccountInfo(k))),
+    simulateTransaction:async(tx,{accounts}={})=>{ svm.withSigverify(false); const r=svm.simulateTransaction(getTransactionDecoder().decode(tx.serialize())); svm.withSigverify(true);
+      if(r instanceof L.FailedTransactionMetadata)return {value:{err:String(r.err()),logs:r.meta().logs(),accounts:null}};
+      const post=new Map(r.postAccounts().map(a=>[a.address,a]));
+      return {value:{err:null,logs:r.meta().logs(),accounts:accounts?.addresses.map(k=>post.has(k)?{data:[Buffer.from(post.get(k).data).toString('base64'),'base64']}:null)}}; },
     getMinimumBalanceForRentExemption:async n=>Number(svm.minimumBalanceForRentExemption(BigInt(n))),
     getLatestBlockhash:async()=>{tick(); svm.expireBlockhash(); return {blockhash:svm.latestBlockhash(),lastValidBlockHeight:1}},
     getBlockHeight:async()=>2, getSlot:async c=>{const s=tick(); return c==='finalized'?s-1:s},

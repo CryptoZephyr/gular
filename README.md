@@ -14,6 +14,8 @@ The tests run in a local simulator (LiteSVM), with fake balances. The two progra
 - `code/programs/evil_hook.c` a bad hook, used only to attack ours in a test
 - `code/t*.mjs` and `code/extras.mjs` the tests
 - `code/devnet.mjs` deploys to devnet and runs the seven proofs. `code/devnet-local.mjs` lets it rehearse on the simulator
+- `code/demo.mjs` sets up the two demo shops on devnet
+- `app/` the site (Next.js). [app/DESIGN.md](app/DESIGN.md) is its design system
 - `inputs/` Meteora's programs, which the tests load
 - [RESULTS.md](RESULTS.md) every result, what failed and what the build must do
 - [INVENT.md](INVENT.md) what Meteora Invent can and can't do for the launch
@@ -46,6 +48,26 @@ Two tests are not part of `run.sh`:
 If there's no wallet at `~/.config/gular-devnet/wallet.json`, the first devnet run makes one. It needs at least 0.6 devnet SOL to start, and prints the address to fund if there isn't enough. Get SOL from https://faucet.solana.com and run it again. A full run cost about 0.28 SOL in a rehearsal priced at devnet's rent on Dec 27, 2026.
 
 Keep that wallet file and never share it, because the programs' upgrade key and the lesson key are both worked out from it. If a run stops halfway, run it again and it picks up where it stopped. `--new-coin` launches another coin on the same programs. `RPC_URL` sets another devnet node and `GULAR_KEYS` another wallet folder. The links are saved to `code/out/proofs-devnet.md`.
+
+## The site
+
+Three screens so far. Shop, where you pay test USDC and get the coin. My coins, where you watch a waiting coin arrive and swap back for stock. And a one minute lesson on why the price moved, which unlocks the first purchase bonus. "Try it" makes a wallet in the browser and gives it a little devnet SOL, test USDC and test stock. A wallet extension can't connect yet, and the home page, launch board, launch form and lessons 1 and 3 aren't built.
+
+The two demo shops are on devnet. Their names, items and prices are in `app/config/shops.json`, and their addresses are in `app/config/devnet.json`.
+
+    cd code && npm ci && node demo.mjs     # needs the devnet wallet. Writes app/.env.local
+    cd ../app && npm ci && npm run build && npm start
+
+`demo.mjs` writes the server's keys to `app/.env.local`: the two shops, the lesson key, the guest fund and a secret for lesson passes. None of them can change the programs. The file is never committed. On a host such as Vercel, set the root directory to `app` and put those values in the host's secret settings.
+
+`node test/flow.mjs` in `app/` runs the whole path on the local simulator with the same server code, and checks that the site's instructions match the tested ones byte for byte.
+
+What the demo relies on:
+
+- Gular's server decides who finished a lesson, and anyone who reads the code can answer the questions.
+- The price of a shop's item comes from the server, but nothing checks that goods are ever delivered.
+- Guest limits are kept in memory. The real stop is that the guest fund holds only so much.
+- Swap back through the site. Selling straight on Meteora skips the safety pot.
 
 ## The lesson key
 

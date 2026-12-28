@@ -1,0 +1,18 @@
+{
+  "paper": {
+    "name": "Pixel Paper",
+    "blurb": "Wallpapers for your phone. No returns, so the coin arrives at once.",
+    "coinName": "Pixel Paper Coin",
+    "coinSymbol": "PAPER",
+    "returnSeconds": 0,
+    "item": { "name": "Night tide wallpaper pack", "price": 20 }
+  },
+  "brim": {
+    "name": "Low Brim",
+    "blurb": "Caps. You have 2 minutes to return one, so the coin arrives after that.",
+    "coinName": "Low Brim Coin",
+    "coinSymbol": "BRIM",
+    "returnSeconds": 120,
+    "item": { "name": "Harbour cap", "price": 40 }
+  }
+}
