@@ -102,3 +102,29 @@ legend{font-weight:650;margin-bottom:8px}
 
 .foot{padding-top:8px;padding-bottom:32px;font-size:13px;color:var(--kelp)}
 @media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+
+/* home, launch board and launch form */
+h3{font:650 19px/1.2 var(--head)}
+.hero .two{margin-top:16px}
+.steps{list-style:none;counter-reset:step;gap:14px}
+.steps li{counter-increment:step;display:grid;grid-template-columns:28px 1fr;column-gap:10px}
+.steps li::before{content:counter(step);grid-row:span 2;width:28px;height:28px;border-radius:50%;background:var(--deep);color:var(--foam);display:grid;place-items:center;font:700 14px var(--head)}
+.steps span{color:var(--kelp)}
+.board{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.board>p+p{margin-top:0}
+.behind small{display:block;color:var(--kelp);font-size:13px}
+.behind b{display:block;font:700 26px/1.2 var(--head)}
+.behind span{font-size:14px;color:var(--kelp)}
+.facts{list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.facts li{font-size:14px;background:var(--tide);border-radius:8px;padding:4px 10px}
+.links{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;font-weight:600;font-size:15px}
+.links span{font-weight:400}
+.form{gap:18px}
+.form label{display:flex;flex-direction:column;gap:6px;font-weight:650}
+.form label small{font-weight:400;font-size:13px;color:var(--kelp)}
+.form input:not([type=radio]),.form select{width:100%;min-height:48px;border:1px solid var(--edge);border-radius:12px;padding:8px 12px;background:var(--foam);color:var(--deep);font:400 16px var(--text)}
+.form fieldset{margin-bottom:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.form .chips label{flex-direction:row;gap:8px;font-weight:550}
+.form .chips .option:has(input:checked){padding:7px 11px}
+@media (max-width:420px){ .tabs{justify-content:space-between;gap:0} .tabs a{padding-left:6px;padding-right:6px;font-size:15px} }

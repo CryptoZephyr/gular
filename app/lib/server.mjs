@@ -2,9 +2,11 @@
 import {Connection,PublicKey} from '@solana/web3.js';
 import {createHmac,timingSafeEqual} from 'crypto';
 import {gular} from './chain.mjs';
-import cfg from '../config/devnet.json';
+import deployed from '../config/devnet.json';
 import SHOPS from '../config/shops.json';
 
+// local testing points the site at the simulator's addresses
+const cfg=process.env.GULAR_CONFIG?JSON.parse(process.env.GULAR_CONFIG):deployed;
 const DEVNET_GENESIS='EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 const conn=new Connection(process.env.RPC_URL||'https://api.devnet.solana.com','confirmed');
 export const G=gular(conn,cfg,process.env);

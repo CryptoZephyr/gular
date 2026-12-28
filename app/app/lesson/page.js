@@ -50,7 +50,7 @@ export default function Lesson(){
     <div className="card">
       <h2>Two questions</h2>
       {!funded&&<><p>Make a wallet first, so the bonus has somewhere to go.</p><button className="btn" onClick={join} disabled={!!joining}>{joining||'Try it'}</button></>}
-      {funded&&pass&&<><p className="note good" role="status">{state.me.bonusUsed?'You passed, and you have used your bonus.':'You passed. Your first purchase gets a 5% bonus in stock.'}</p><Link className="btn" href="/">Go to the shops</Link></>}
+      {funded&&pass&&<><p className="note good" role="status">{state.me.bonusUsed?'You passed, and you have used your bonus.':'You passed. Your first purchase gets a 5% bonus in stock.'}</p><Link className="btn" href="/shop">Go to the shops</Link></>}
       {funded&&!pass&&<form onSubmit={check}>
         {QUESTIONS.map((q,i)=><fieldset key={q.q}><legend>{q.q}</legend>
           {q.options.map((o,j)=><label key={o} className="option"><input type="radio" name={`q${i}`} checked={answers[i]===j} onChange={()=>{const a=[...answers];a[i]=j;setAnswers(a);setWrong(wrong.filter(w=>w!==i))}}/>{o}</label>)}

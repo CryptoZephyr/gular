@@ -1,89 +1,60 @@
 'use client';
 import Link from 'next/link';
-import {useState} from 'react';
-import SHOPS from '../config/shops.json';
-import {useGular} from '../components/Shell.js';
-import {Pouch} from '../components/Pouch.js';
-import {api,signBase64,explorer,dollars,stock} from '../lib/client.js';
+import {useCallback,useEffect,useState} from 'react';
+import {api,address,dollars,stock} from '../lib/client.js';
+import {PRESETS,LABELS} from '../lib/presets.mjs';
 
-export default function Shop(){
-  const {state,funded,join,joining,pass}=useGular();
-  const lessonOpen=!pass&&!state?.me?.bonusUsed;
+export default function Home(){
+  const [coins,setCoins]=useState(null), [error,setError]=useState('');
+  const load=useCallback(()=>{ setError(''); api('board').then(x=>setCoins(x.coins)).catch(e=>setError(e.message)) },[]);
+  useEffect(load,[load]);
   return (<>
     <section className="hero">
-      <h1>Buy something. Get a coin with stock in it.</h1>
-      <p>Shop points are only worth what the shop says. A Gular coin holds a test stock that you can take out whenever you like. You can't buy the coin, you earn it.</p>
+      <h1>A launchpad for coins backed by stock.</h1>
+      <p>A shop launches its own coin on Meteora with a stock behind it. Customers earn it when they buy something. Nobody can buy it.</p>
+      <div className="two">
+        <Link className="btn" href="/launch">Launch a coin</Link>
+        <Link className="btn ghost" href="/shop">Try a demo shop</Link>
+      </div>
     </section>
-    {!funded&&<div className="card start">
-      <h2>Try it, no wallet needed</h2>
-      <p>We make a wallet in this browser and give it a little test money.</p>
-      <button className="btn" onClick={join} disabled={!!joining}>{joining||'Try it'}</button>
-    </div>}
-    {lessonOpen&&<Link href="/lesson" className="card nudge"><b>Get a first purchase bonus</b><span>Take the one minute lesson. It adds 5% in stock to your first purchase.</span></Link>}
-    {Object.entries(SHOPS).map(([id,shop])=><ShopCard key={id} id={id} shop={shop}/>)}
+    <ol className="card steps">
+      <li><b>Launch</b><span>A shop names its coin and sets what a purchase earns.</span></li>
+      <li><b>Earn</b><span>A customer pays the shop. Stock goes into the coin for them.</span></li>
+      <li><b>Take it out</b><span>They swap the coin back whenever they like, for at least the stock put in.</span></li>
+    </ol>
+    <section className="board" aria-labelledby="board">
+      <h2 id="board">Launch board</h2>
+      <p className="muted">Every coin on Gular and the stock behind it, read from Solana devnet.</p>
+      {error&&<p className="note bad" role="alert">{error} <button className="linkish" onClick={load}>Try again</button></p>}
+      {!coins&&!error&&<p className="note" role="status">Reading the coins from devnet</p>}
+      {coins&&!coins.length&&<p className="note">No coins yet. <Link href="/launch">Launch the first one</Link>.</p>}
+      {coins?.map(c=><Coin key={c.mint} coin={c}/>)}
+    </section>
   </>);
 }
 
-function ShopCard({id,shop}){
-  const {state,guest,address,funded,refresh,pass}=useGular();
-  const [busy,setBusy]=useState(''), [done,setDone]=useState(null), [refused,setRefused]=useState(null), [error,setError]=useState('');
-  const view=state?.shops.find(s=>s.id===id), price=shop.item.price, t=view?.terms;
-  const bought=view?.mine?.bought||state?.waiting.some(w=>w.shop===id);
-  const bonus=!!pass&&!bought&&!state?.me?.bonusUsed&&t?.bonusesLeft>0;
-  const perk=!bonus&&!!view?.mine?.perk;
-  const pays=perk?price*(1-t.off):price;
-  const reward=t?pays*t.rate:0, extra=bonus?Math.min(pays*t.bonusRate,t.maxBonus):0;
-  const short=funded&&state.me.usdc<pays;
+const windowName=s=>{ const k=Object.keys(PRESETS.window).find(k=>PRESETS.window[k]===s); return k?LABELS.window[k]:s>=86400?`${Math.round(s/86400)} days`:`${Math.round(s/60)} minutes` };
 
-  async function buy(){
-    setError(''); setDone(null);
-    try{ setBusy('Preparing your checkout');
-      const c=await api('checkout',{shopId:id,wallet:address,pass});
-      setBusy('Sending to devnet');
-      const sent=await api('send',{tx:signBase64(guest,c.tx),lastValidBlockHeight:c.lastValidBlockHeight});
-      if(sent.error)throw Error(sent.error.message);
-      const s=await refresh(true);
-      setDone({...c,signature:sent.signature,after:s?.shops.find(x=>x.id===id)}) }
-    catch(e){ setError(e.message) }
-    setBusy('') }
-
-  async function justBuy(){
-    setError(''); setRefused(null);
-    try{ setBusy('Trying to buy the coin without buying anything');
-      const c=await api('outsider',{shopId:id,wallet:address});
-      const sent=await api('send',{tx:signBase64(guest,c.tx),lastValidBlockHeight:c.lastValidBlockHeight,record:true});
-      setRefused(sent) }
-    catch(e){ setError(e.message) }
-    setBusy('') }
-
+function Coin({coin:c}){
+  const t=c.terms;
   return (
-    <article className="card shop">
-      <header><h2>{shop.name}</h2><span className="tag">{shop.returnSeconds?'2 minute returns':'No returns'}</span></header>
-      <p className="muted">{shop.blurb}</p>
-      <div className="item">
-        <div><b>{shop.item.name}</b><small>{perk?<><s>{price}</s> {pays} test USDC, holder price</>:<>{price} test USDC</>}</small></div>
+    <article className="card coin">
+      <header><h3>{c.name}</h3><span className="tag">{c.symbol}</span></header>
+      <div className="behind">
+        <small>Stock behind it</small>
+        <b>{stock(c.behind)} test stock</b>
+        <span>{dollars(c.behind)}, {stock(c.inCurve)} in the curve and {stock(c.inPot)} in the safety pot</span>
       </div>
-      <dl className="gets">
-        <div><dt>Stock put in for you</dt><dd>{t?`${dollars(reward)}`:'...'}</dd></div>
-        {bonus&&<div><dt>First purchase bonus</dt><dd>+ {dollars(extra)}</dd></div>}
-      </dl>
-      <p className="fine">Test prices. 1 test stock counts as $100.</p>
-      <button className="btn" onClick={buy} disabled={!funded||!!busy||short}>{busy||(funded?(short?'Not enough test USDC':`Buy for ${pays} test USDC`):'Press Try it first')}</button>
-      {error&&<p className="note bad" role="alert">{error}</p>}
-      {done&&<div className="done" role="status">
-        <Pouch amount={done.window?0:done.after?.mine?.putIn||0} level={t.level} label={`${shop.name} pouch`} size={88}/>
-        <div>
-          <b>{done.window?'Paid. Your coin is waiting':'Paid. Your coin is in'}</b>
-          <p>{done.window?`The shop has ${done.window/60} minutes to refund you. After that the coin arrives by itself.`:`${stock(done.after?.mine?.putIn||0)} test stock is now put in for you here.`}</p>
-          <p><Link href="/coins">See my coins</Link> <a href={explorer(done.signature)} target="_blank" rel="noreferrer">See it on devnet</a></p>
-        </div>
-      </div>}
-      <button className="linkish" onClick={justBuy} disabled={!funded||!!busy}>Can I just buy the coin?</button>
-      {refused&&<div className="refused" role="status">
-        <b>{refused.error?'Refused':'It went through'}</b>
-        <p>{refused.error?.message||'This should not happen.'}</p>
-        <a href={explorer(refused.signature)} target="_blank" rel="noreferrer">See the refused transaction</a>
-      </div>}
+      {t?<ul className="facts">
+        <li>A purchase earns {+(t.rate*10000).toFixed(2)}% in stock</li>
+        <li>{t.window?`Returns within ${windowName(t.window).toLowerCase()}`:'No returns'}</li>
+        <li>{t.off?`Holders get ${+(t.off*100).toFixed(1)}% off`:'No holder price'}</li>
+      </ul>:<p className="muted">The shop hasn't set what a purchase earns yet.</p>}
+      <p className="fine">One coin is priced at {dollars(c.price)}. Test prices.</p>
+      <p className="links">
+        {c.demo?<Link href={`/shop#${c.demo}`}>Earn it at the demo shop</Link>:<span className="muted">This shop signs its own sales, so you can't earn it here.</span>}
+        <a href={address(c.mint)} target="_blank" rel="noreferrer">See it on devnet</a>
+      </p>
     </article>
   );
 }

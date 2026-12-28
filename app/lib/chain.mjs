@@ -5,15 +5,9 @@ import * as T from '@solana/spl-token';
 import {createHash} from 'crypto';
 import BN from 'bn.js';
 import bs58 from 'bs58';
+import {launchpad} from './launchpad.mjs';
 
-const DBC=new PublicKey('dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN');
-const SPL=T.TOKEN_PROGRAM_ID, T22=T.TOKEN_2022_PROGRAM_ID, SYS=SystemProgram.programId;
-const enc=s=>Buffer.from(s);
-const pda=(seeds,program)=>PublicKey.findProgramAddressSync(seeds.map(s=>typeof s==='string'?enc(s):s instanceof PublicKey?s.toBuffer():s),program)[0];
-const poolAuth=pda(['pool_authority'],DBC), evAuth=pda(['__event_authority'],DBC);
-const m=(pubkey,w=0,s=0)=>({pubkey,isWritable:!!w,isSigner:!!s});
-const u64=n=>{const b=Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b};
-const data=(...ns)=>Buffer.concat(ns.map(u64));
+import {DBC,SPL,T22,SYS,enc,pda,m,u64,data,poolAuth,evAuth} from './base.mjs';
 const SWAP2=createHash('sha256').update('global:swap2_with_transfer_hook').digest().subarray(0,8);
 const WAIT_SLOTS=8;           // rewards one customer can have waiting at once
 export const UNIT=1_000000;   // test stock, test USDC and the coins all have 6 decimals
@@ -108,8 +102,8 @@ export function gular(conn,cfg,keys={}){
   // ---- building transactions ----
   async function tableOf(s){ const a=await conn.getAccountInfo(s.table,'confirmed'); if(!a)throw Error('The shop is not set up');
     return new AddressLookupTableAccount({key:s.table,state:AddressLookupTableAccount.deserialize(Buffer.from(a.data))}) }
-  async function build(instructions,payer,signers,table,units=400000){
-    const {blockhash,lastValidBlockHeight}=await conn.getLatestBlockhash('confirmed');
+  async function build(instructions,payer,signers,table,units=400000,recent){
+    const {blockhash,lastValidBlockHeight}=recent||await conn.getLatestBlockhash('confirmed');
     const tx=new VersionedTransaction(new TransactionMessage({payerKey:payer,recentBlockhash:blockhash,instructions:[ComputeBudgetProgram.setComputeUnitLimit({units}),...instructions]}).compileToV0Message(table?[table]:[]));
     if(signers.length)tx.sign(signers);
     return {tx,lastValidBlockHeight};
@@ -193,5 +187,6 @@ export function gular(conn,cfg,keys={}){
     if(!used.some(k=>k.equals(rewards)||k.equals(DBC)))throw Error('Not a Gular transaction');
     return submit(tx,opts?.lastValidBlockHeight,opts) }
 
-  return {state,checkout,claim,swapBack,outsider,fundGuest,relay,submit,shopOf,ix:{buyIx,holdIx,claimIx,backIx,outsiderIx},rent};
+  const pad=launchpad(conn,cfg,{rewards,hook,stock,usdc,key,build,b64});
+  return {...pad,state,checkout,claim,swapBack,outsider,fundGuest,relay,submit,shopOf,ix:{buyIx,holdIx,claimIx,backIx,outsiderIx},rent};
 }

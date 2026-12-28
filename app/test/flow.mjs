@@ -3,8 +3,10 @@
 import assert from 'assert/strict';
 import {VersionedTransaction,Keypair} from '@solana/web3.js';
 import {gular} from '../lib/chain.mjs';
+import {LAUNCH_SOL} from '../lib/launchpad.mjs';
 const {main}=await import('../../code/devnet.mjs'), {localNet}=await import('../../code/devnet-local.mjs'), {setup,SHOPS}=await import('../../code/demo.mjs');
-const {ShopGular,dbc,W}=await import('../../code/lib.mjs');
+const {ShopGular,dbc,W,shelf}=await import('../../code/lib.mjs');
+const {PublicKey}=await import('@solana/web3.js'), solanaKey=x=>new PublicKey(x.toString());
 const quiet=()=>{};
 let passed=0; const ok=(what)=>{passed++; console.log('ok  ',what)};
 
@@ -70,5 +72,43 @@ st=await G.state(me); assert.ok(Math.abs(st.me.stock-before-back.receive)<2e-6,'
 
 const out=await G.outsider({shopId:'paper',customer:me});
 r=await G.relay(sign(out.tx),{record:true}); assert.equal(r.error.code,8005); ok('a buy without a purchase is refused (8005)');
+
+// ---- the launchpad ----
+let coins=await G.board();
+assert.deepEqual(coins.map(c=>c.symbol).filter(s=>s==='PAPER'||s==='BRIM').sort(),['BRIM','PAPER']); assert.ok(coins[0].demo&&coins[1].demo,'demo shops first');
+for(const c of coins){ const a=c.demo&&await shopView(c.demo); if(a){ assert.equal(c.price,a.price); assert.equal(c.inCurve,a.stockInCurve); assert.equal(c.inPot,a.potStock); assert.equal(c.terms.rate,a.terms.rate) } }
+ok(`the board reads ${coins.length} coins from the chain`);
+
+const owner=Keypair.generate(), who=owner.publicKey.toBase58();
+await assert.rejects(G.launch({owner:who,name:'Corner Cafe',symbol:'CAFE',reward:'3',window:'7d',off:'10',level:'5'}),/Press Try it/);
+await G.fundGuest(who);
+const made=await G.launch({owner:who,name:'Corner Cafe',symbol:'CAFE',reward:'3',window:'7d',off:'10',level:'5'});
+assert.equal(made.txs.length,3);
+{ // the launch is byte for byte what the tested builders make
+  const txs=made.txs.map(t=>VersionedTransaction.deserialize(Buffer.from(t,'base64')));
+  const cfgKey=txs[0].message.staticAccountKeys[1+txs[0].message.staticAccountKeys.slice(1,txs[0].message.header.numRequiredSignatures).findIndex(k=>k.toBase58()!==config.faucet)];
+  const k=x=>new W.PublicKey(x.toString()), g=Object.create(ShopGular.prototype), R=n=>Number(conn.svm.minimumBalanceForRentExemption(BigInt(n)));
+  Object.assign(g,{w:{svm:{minimumBalanceForRentExemption:n=>R(n)}},hookId:k(config.hook),rewId:k(config.rewards),shop:{publicKey:k(who)},stock:k(config.testStock),stockProg:k('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'),usdc:k(config.testUsdc),lesson:{publicKey:k(config.lesson)}});
+  g.layout({quote:BigInt(config.curveStock),cfgK:{publicKey:k(cfgKey)},mintK:{publicKey:k(made.mint)}}); shelf(g);
+  g.terms=W.PublicKey.findProgramAddressSync([Buffer.from('shop'),g.mint.toBuffer()],g.rewId)[0]; g.till=g.ata(g.shop.publicKey,k('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'),g.usdc);
+  const mine=(await G.launchSteps({shop:solanaKey(who),config:solanaKey(cfgKey),mint:solanaKey(made.mint),name:'Corner Cafe',symbol:'CAFE',terms:{rate:300,window:604800,off:1000,level:50000},rents:{86:R(86),96:R(96),152:R(152),192:R(192)}})).steps.flat();
+  const [hookIx,gateIx]=g.initIxs(), theirs=[await g.cfgIx(),g.potIx(),hookIx,gateIx,g.termsIx(300n,0n,0n,0n,604800n,50000n,1000n)];
+  const picked=[mine[0],mine[1],mine[3],mine[4],mine[6]];
+  picked.forEach((a,i)=>{ const b=theirs[i]; assert.equal(a.programId.toBase58(),b.programId.toString());
+    assert.deepEqual(a.keys.map(x=>[x.pubkey.toBase58(),!!x.isSigner,!!x.isWritable]),b.keys.map(x=>[x.pubkey.toString(),!!x.isSigner,!!x.isWritable]),`launch instruction ${i}`); assert.equal(a.data.toString('hex'),b.data.toString('hex'),`launch data ${i}`) });
+  ok('the curve, safety pot, rule and terms match the tested builders exactly') }
+
+const solBefore=(await G.state(who)).me.sol;
+for(const t of made.txs){ const tx=VersionedTransaction.deserialize(Buffer.from(t,'base64')); tx.sign([owner]); const sent=await G.relay(Buffer.from(tx.serialize()).toString('base64')); assert.equal(sent.error,null) }
+const after=(await G.state(who)).me.sol;
+coins=await G.board(); const cafe=coins.find(c=>c.mint===made.mint);
+assert.ok(cafe,'on the board'); assert.equal(cafe.name,'Corner Cafe'); assert.equal(cafe.symbol,'CAFE'); assert.equal(cafe.shop,who); assert.equal(cafe.demo,null); assert.equal(cafe.behind,0);
+assert.deepEqual(cafe.terms,{rate:0.0003,window:604800,level:0.05,off:0.1}); ok(`launched and on the board. The wallet had ${solBefore} SOL, was topped up to ${LAUNCH_SOL/1e9} and kept ${after.toFixed(4)}`);
+assert.ok(after>0.002,'the top up covers the launch with room to spare');
+
+// a gate opened without our rule on the coin must not be listed
+{ const fake=Keypair.generate(), rule=W.PublicKey.findProgramAddressSync([Buffer.from('rule'),new W.PublicKey(made.mint).toBuffer()],new W.PublicKey(config.hook))[0].toBase58();
+  const real=conn.svm.getAccount(rule), data=Uint8Array.from(real.data); data.set(fake.publicKey.toBytes(),32);       // the rule points somewhere else
+  conn.svm.setAccount({...real,data}); assert.ok(!(await G.board()).some(c=>c.mint===made.mint)); conn.svm.setAccount(real); ok('a coin whose rule does not match its curve is left off') }
 
 console.log(`\n${passed} checks passed`);

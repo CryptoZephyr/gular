@@ -16,5 +16,6 @@ export function signBase64(keypair,b64){
   return btoa(String.fromCharCode(...tx.serialize()));
 }
 export const explorer=s=>`https://explorer.solana.com/tx/${s}?cluster=devnet`;
+export const address=a=>`https://explorer.solana.com/address/${a}?cluster=devnet`;
 export const dollars=stock=>'$'+(stock*100).toFixed(2);     // test price: 1 test stock is $100
-export const stock=x=>x.toLocaleString('en-US',{maximumFractionDigits:4,minimumFractionDigits:x&&x<1?4:0});
+export const stock=x=>(Math.abs(x)<0.00005?0:x).toLocaleString('en-US',{maximumFractionDigits:4,minimumFractionDigits:x>=0.00005&&x<1?4:0});

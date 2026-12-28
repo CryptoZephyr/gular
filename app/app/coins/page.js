@@ -21,7 +21,7 @@ export default function Coins(){
     </div>
     {state.waiting.map(w=><Waiting key={w.id} w={w}/>)}
     {have.map(s=><Coin key={s.id} view={s}/>)}
-    {!have.length&&!state.waiting.length&&<div className="card"><p>No coins yet.</p><p><Link href="/">Buy something</Link> and one arrives.</p></div>}
+    {!have.length&&!state.waiting.length&&<div className="card"><p>No coins yet.</p><p><Link href="/shop">Buy something</Link> and one arrives.</p></div>}
     <p className="fine">Swap back here. Selling straight on Meteora skips the safety pot. The test stock's issuer could pause it or take it back, as real stock token issuers can. The promise is in stock, not in dollars.</p>
   </>);
 }

@@ -51,7 +51,13 @@ Keep that wallet file and never share it, because the programs' upgrade key and 
 
 ## The site
 
-Three screens so far. Shop, where you pay test USDC and get the coin. My coins, where you watch a waiting coin arrive and swap back for stock. And a one minute lesson on why the price moved, which unlocks the first purchase bonus. "Try it" makes a wallet in the browser and gives it a little devnet SOL, test USDC and test stock. A wallet extension can't connect yet, and the home page, launch board, launch form and lessons 1 and 3 aren't built.
+Gular is a launchpad. The home page says so and shows the launch board, every coin on the program and the stock behind it, read from Solana. Launch is a form where a shop picks the stock, names its coin and sets the reward, return window and holder price. Shop is two demo shops where you pay test USDC and get the coin. My coins is where a waiting coin arrives and you swap back for stock. Lesson is one minute on why the price moved, and it unlocks the first purchase bonus. "Try it" makes a wallet in the browser and gives it a little devnet SOL, test USDC and test stock.
+
+A wallet extension can't connect yet, and lessons 1 and 3 and the refund screen aren't built. A coin launched from the form gets no checkout on the site, because the shop has to sign each sale itself.
+
+A launch is three transactions. The server builds them, makes the two one-time keys and tops the launcher's wallet up to 0.03 devnet SOL from the test launch fund. It costs about 0.022. The browser wallet becomes the shop.
+
+The board only lists a coin if the chain shows the whole rule is on it: our hook on the coin, a rule that points at that coin's own curve and our gate, and a stock the site knows.
 
 The two demo shops are on devnet. Their names, items and prices are in `app/config/shops.json`, and their addresses are in `app/config/devnet.json`.
 
@@ -60,13 +66,15 @@ The two demo shops are on devnet. Their names, items and prices are in `app/conf
 
 `demo.mjs` writes the server's keys to `app/.env.local`: the two shops, the lesson key, the guest fund and a secret for lesson passes. None of them can change the programs. The file is never committed. On a host such as Vercel, set the root directory to `app` and put those values in the host's secret settings.
 
-`node test/flow.mjs` in `app/` runs the whole path on the local simulator with the same server code, and checks that the site's instructions match the tested ones byte for byte.
+`node test/flow.mjs` in `app/` runs the whole path on the local simulator with the same server code, launch and board included, and checks that the site's instructions match the tested ones. `node test/local-site.mjs` after a build serves the whole site against the simulator, so you can click through it without devnet.
 
 What the demo relies on:
 
 - Gular's server decides who finished a lesson, and anyone who reads the code can answer the questions.
 - The price of a shop's item comes from the server, but nothing checks that goods are ever delivered.
-- Guest limits are kept in memory. The real stop is that the guest fund holds only so much.
+- Guest and launch limits are kept in memory, and a host that restarts often forgets them. The real stop is that the test fund holds only so much.
+- Anyone can put a name on a coin, so a name on the board proves nothing about who launched it.
+- The launch has run on the local simulator only. The board has read devnet.
 - Swap back through the site. Selling straight on Meteora skips the safety pot.
 
 ## The lesson key

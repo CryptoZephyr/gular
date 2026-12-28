@@ -8,7 +8,7 @@ Shop rewards are points that only the shop can value. Gular puts real stock behi
 
 ## Who looks, and what they get in a few seconds
 
-- A first-time visitor on a phone: buy something, get a coin with stock in it, swap it back when you like.
+- A first-time visitor on a phone: a launchpad where shops launch a coin backed by stock, customers earn it, and nobody can buy it.
 - A judge with no wallet: "Try it" makes one in the browser, and every action has a devnet link.
 
 ## Identity

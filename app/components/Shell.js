@@ -28,7 +28,7 @@ export function Shell({children}){
 
   const savePass=useCallback(p=>{ localStorage.setItem(passKey(address),p); setPass(p) },[address]);
   const me=state?.me, funded=!!me?.hasUsdcAccount;
-  const tabs=[['/','Shop'],['/coins','My coins'],['/lesson','Lesson']];
+  const tabs=[['/','Home'],['/launch','Launch'],['/shop','Shop'],['/coins','My coins'],['/lesson','Lesson']];
   return (
     <Ctx.Provider value={{guest,address,ready,state,refresh,join,joining,funded,pass,savePass,error}}>
       <header className="top">
