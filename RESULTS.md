@@ -400,3 +400,13 @@ Addresses
    pool: DCCtE5rByPpyqeAzPG7XpUDfKGFqnp1fHDVGgPKfu3t5
    config: 5RjxHXTsnTsCGsrg6tRswXodKQdybBG6zBVecaPWm969
    lookupTable: HQ6u4bqMtQidktybAd2TfX3AED9vjAqAMcWvLhHNb8KB
+
+## The site on devnet (Dec 28, 2026)
+
+One guest wallet, run through the site in a phone sized browser. The site ran on a server in the build session and is not hosted yet.
+
+- Bought with the lesson bonus: https://explorer.solana.com/tx/5iRkumHLW8KBrQg5kyi14esWnAYArdb4yyY5n3SuSNZ9TtXHMpUbPtV7QZjXekm8myCnF3kTZ3FkvwJqaWXLD6DL?cluster=devnet
+- Bought again at the holder price: https://explorer.solana.com/tx/3JFkrqsmEb8MUYvJzFLbQDcMMbZGYHCYY9qEDopWv7P9EjtEu2hGJDtZMxipEgYHXKxS4Vr9JNFAiq71QBdtvebd?cluster=devnet
+- Tried to buy the coin, refused with 8005: https://explorer.solana.com/tx/2r7AoG1vD9nia62dJcsBhAn6bHG5dBhFGoxYKfzAAUvRCXb5jJfXCqos4zhq9jt6AfZyPEsfPA6WAK6JhjsM9bqg?cluster=devnet
+- Bought at the shop with returns, coin held: https://explorer.solana.com/tx/4SHCkMHbxPoPWiozkuYYqZMgnNJf6CQKeDPqpr9xM6Sp24DdmnrVq3J3ckVxgdEUoagNqhQvhY1Vw8ynPxcopXzN?cluster=devnet
+- Swapped back: https://explorer.solana.com/tx/2Lh7dQbmEB5LFxDg5JgQ6wiFBrFQV9zJmJa5sdqiLgCDkZhitP6Uz6B5aB4HcSHQZRB3CHYboZb85xxEvfkWKgTa?cluster=devnet
