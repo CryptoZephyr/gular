@@ -1,8 +1,26 @@
 # Gular
 
-A launchpad on Solana where every coin is backed by stock. A shop launches its own coin on Meteora's Dynamic Bonding Curve, its customers earn the coin by buying something, and nobody can buy the coin itself.
+**A coin your customers earn by buying from you. Bots can't buy it, because it's never for sale.**
 
-Try it at https://gular-hq.vercel.app. It runs on Solana devnet, so the money and the stock are test tokens with no real value. The contracts haven't been audited, and nothing is on mainnet.
+## The problem
+
+On 20 November 2025, Jesse Pollak, the founder of Base, launched his creator coin. Snipers bought more than half of the 500 million coins on sale in the same block the sale opened, and two of them made about $1.3 million ([DL News](https://dlnews.com/articles/defi/how-snipers-scooped-over-1m-from-base-creator-jesse-token/), with onchain data from Arkham).
+
+A shop that launches a coin to reward its customers can run into the same thing. A normal launchpad sells the coin to anyone, so bots can get it first and traders can dump it, and the customers are left holding a coin backed only by what other traders paid for it. Anti-bot fees make sniping cost more, but the coin is still for sale.
+
+## What Gular does
+
+Gular is a launchpad on Solana that takes the coin off sale. A shop launches its own coin on Meteora's Dynamic Bonding Curve, and the only way to get it is to buy something from the shop. Each part is there for a reason.
+
+| What goes wrong | What Gular does about it |
+|---|---|
+| Bots buy the coin before customers do | A transfer hook refuses every outside buy |
+| The coin is only worth what other traders pay | Every purchase puts stock into the coin's curve, and that stock sets the price |
+| The last people to leave lose out | A safety pot tops up each swap back on Gular to at least the stock put in for that customer |
+| Someone buys, takes the coin, then asks for a refund | Where a shop takes returns, the coin waits until the window ends, and a refund takes the stock back too |
+| Meteora removes the hook when a curve fills, so bots could come back | The curve is shaped so that, in practice, it never fills |
+
+Try it at https://gular-hq.vercel.app, with no wallet to install. It runs on Solana devnet, so the money and the stock are test tokens with no real value. The contracts haven't been audited, and nothing is on mainnet.
 
 | Home | A refused buy | Swap back |
 |---|---|---|
@@ -27,9 +45,9 @@ flowchart LR
 1. A shop launches a coin and picks what a purchase earns, how long returns are allowed and what holders get off.
 2. A customer buys something. In one transaction the payment goes to the shop, and the shop puts stock into the coin's curve for that customer. With no returns the coin arrives at once. With a return window it arrives when the window ends, and a refund inside the window takes the stock back along with it.
 3. The curve sets the coin's price from the stock inside it.
-4. The customer swaps the coin back for stock whenever they like. If the price has dropped, the safety pot makes up the difference, so they get at least the stock put in for them.
+4. The customer swaps the coin back for stock whenever they like, and the safety pot covers any shortfall.
 
-The coin carries Gular's transfer hook, a small program Token-2022 runs on every move of the coin. It lets the coin move only as a reward or a swap back, so it can't be bought on its own or sent to someone else. A normal Meteora curve drops the hook when it fills. Gular's curve ends in a very long flat stretch, so in practice it never fills.
+The coin carries Gular's transfer hook, a small program Token-2022 runs on every move of the coin. It lets the coin move only as a reward or a swap back, so it can't be bought on its own or sent to someone else. Gular's curve ends in a very long flat stretch, which is what keeps it from filling.
 
 ## User guide
 
