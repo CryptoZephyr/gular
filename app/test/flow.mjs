@@ -14,7 +14,7 @@ const {conn,keysDir}=localNet({sol:4});
 await main({conn,keysDir,buildDir:keysDir+'/build',log:quiet});
 const {config,env}=await setup({conn,keysDir,log:quiet,write:false,outDir:keysDir});
 const G=gular(conn,config,env);
-ok('two demo shops set up on the local copy');
+ok('every demo shop set up on the local copy');
 
 const solana=Keypair.generate();                       // the visitor's guest wallet
 const me=solana.publicKey.toBase58();
@@ -22,7 +22,7 @@ const sign=b64=>{const tx=VersionedTransaction.deserialize(Buffer.from(b64,'base
 const shopView=async id=>(await G.state(me)).shops.find(s=>s.id===id);
 
 // the app's instructions are byte for byte the ones the tests proved
-{ const s=G.shopOf('paper'), c=solana.publicKey, b=G.shopOf('brim');
+{ const s=G.shopOf('charts'), c=solana.publicKey, b=G.shopOf('brim');
   const like=(shopCfg,id)=>{const g=Object.create(ShopGular.prototype); const k=x=>new W.PublicKey(x.toString());
     Object.assign(g,{w:{svm:{minimumBalanceForRentExemption:n=>({8:8,80:80,82:82,152:152,165:165})[Number(n)]}},hookId:k(config.hook),rewId:k(config.rewards),shop:{publicKey:k(shopCfg.shop)},stock:k(config.testStock),stockProg:W.PublicKey.default,usdc:k(config.testUsdc),lesson:{publicKey:k(config.lesson)}});
     g.stockProg=k('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'); g.cfgK={publicKey:k(shopCfg.config)}; g.mint=k(shopCfg.mint); g.pool=shopCfg.pool; g.bv=shopCfg.baseVault; g.qv=shopCfg.quoteVault;
@@ -41,20 +41,20 @@ await G.fundGuest(me);
 let st=await G.state(me); assert.equal(st.me.usdc,200); assert.equal(st.me.sol,0.012); assert.equal(st.me.stock,0.001);
 await assert.rejects(G.fundGuest(me),/already has/); ok('guest wallet funded once');
 
-const paper0=await shopView('paper');
-assert.ok(Math.abs(paper0.price-1)<1e-9);
-{ const a=conn.svm.getAccount(config.shops.paper.pool); const p=dbc.coder.accounts.decode('transferHookPool',Buffer.from(a.data)).poolState;
-  assert.ok(Math.abs((Number(p.sqrtPrice.toString())/2**64)**2-paper0.price)<1e-12,'price offset'); }
+const charts0=await shopView('charts');
+assert.ok(Math.abs(charts0.price-1)<1e-9);
+{ const a=conn.svm.getAccount(config.shops.charts.pool); const p=dbc.coder.accounts.decode('transferHookPool',Buffer.from(a.data)).poolState;
+  assert.ok(Math.abs((Number(p.sqrtPrice.toString())/2**64)**2-charts0.price)<1e-12,'price offset'); }
 
-const price=SHOPS.paper.item.price;
-let co=await G.checkout({shopId:'paper',customer:me,price,lessonDone:true}); assert.equal(co.bonus,true); assert.equal(co.perk,false);
+const price=SHOPS.charts.item.price;
+let co=await G.checkout({shopId:'charts',customer:me,price,lessonDone:true}); assert.equal(co.bonus,true); assert.equal(co.perk,false);
 let r=await G.relay(sign(co.tx)); assert.equal(r.error,null);
-let paper=await shopView('paper');
-assert.ok(Math.abs(paper.mine.putIn-0.014)<1e-9,'0.004 reward and 0.01 bonus: '+paper.mine.putIn); assert.ok(paper.mine.coins>0.0139); assert.ok(paper.price>paper0.price);
-assert.equal((await G.state(me)).me.usdc,180); ok(`bought with the lesson bonus: ${paper.mine.coins} coins, price ${paper0.price.toFixed(6)} to ${paper.price.toFixed(6)}`);
+let charts=await shopView('charts');
+assert.ok(Math.abs(charts.mine.putIn-0.0105)<1e-9,'0.003 reward and 0.0075 bonus: '+charts.mine.putIn); assert.ok(charts.mine.coins>0.0104); assert.ok(charts.price>charts0.price);
+assert.equal((await G.state(me)).me.usdc,185); ok(`bought with the lesson bonus: ${charts.mine.coins} coins, price ${charts0.price.toFixed(6)} to ${charts.price.toFixed(6)}`);
 
-co=await G.checkout({shopId:'paper',customer:me,price,lessonDone:true}); assert.equal(co.bonus,false); assert.equal(co.perk,true); assert.equal(co.pays,19);
-r=await G.relay(sign(co.tx)); assert.equal(r.error,null); assert.equal((await G.state(me)).me.usdc,161); ok('second purchase pays the holder price, $19');
+co=await G.checkout({shopId:'charts',customer:me,price,lessonDone:true}); assert.equal(co.bonus,false); assert.equal(co.perk,true); assert.equal(co.pays,14.25);
+r=await G.relay(sign(co.tx)); assert.equal(r.error,null); assert.equal((await G.state(me)).me.usdc,170.75); ok('second purchase pays the holder price, $14.25');
 
 co=await G.checkout({shopId:'brim',customer:me,price:SHOPS.brim.item.price,lessonDone:true}); assert.equal(co.bonus,false,'one bonus per wallet'); assert.equal(co.window,120); assert.equal(co.waitId,1);
 r=await G.relay(sign(co.tx)); assert.equal(r.error,null);
@@ -62,20 +62,20 @@ st=await G.state(me); assert.equal(st.waiting.length,1); assert.equal(st.waiting
 await assert.rejects(G.claim({shopId:'brim',customer:me,id:1}),/return window/); ok('the returns shop holds the coin, and it can\'t be collected early');
 { const clock=conn.svm.getClock(); clock.unixTimestamp+=121n; conn.svm.setClock(clock) }
 r=await G.claim({shopId:'brim',customer:me,id:1}); assert.equal(r.error,null);
-const brim=await shopView('brim'); assert.ok(brim.mine.coins>0); assert.ok(Math.abs(brim.mine.putIn-0.008)<1e-9); assert.equal((await G.state(me)).waiting.length,0); ok('after the window the server delivers the coin');
+const brim=await shopView('brim'); assert.ok(brim.mine.coins>0); assert.ok(Math.abs(brim.mine.putIn-0.009)<1e-9); assert.equal((await G.state(me)).waiting.length,0); ok('after the window the server delivers the coin');
 
-const before=(await G.state(me)).me.stock; paper=await shopView('paper');
-const back=await G.swapBack({shopId:'paper',customer:me});
+const before=(await G.state(me)).me.stock; charts=await shopView('charts');
+const back=await G.swapBack({shopId:'charts',customer:me});
 assert.ok(back.receive>=back.putIn-1e-9,`quote ${back.receive} below put in ${back.putIn}`);
 r=await G.relay(sign(back.tx)); assert.equal(r.error,null);
-st=await G.state(me); assert.ok(Math.abs(st.me.stock-before-back.receive)<2e-6,'got what was quoted'); assert.equal((await shopView('paper')).mine.coins,0); ok(`swapped back: ${back.receive} test stock for ${back.putIn} put in`);
+st=await G.state(me); assert.ok(Math.abs(st.me.stock-before-back.receive)<2e-6,'got what was quoted'); assert.equal((await shopView('charts')).mine.coins,0); ok(`swapped back: ${back.receive} test stock for ${back.putIn} put in`);
 
-const out=await G.outsider({shopId:'paper',customer:me});
+const out=await G.outsider({shopId:'charts',customer:me});
 r=await G.relay(sign(out.tx),{record:true}); assert.equal(r.error.code,8005); ok('a buy without a purchase is refused (8005)');
 
 // ---- the launchpad ----
 let coins=await G.board();
-assert.deepEqual(coins.map(c=>c.symbol).filter(s=>s==='PAPER'||s==='BRIM').sort(),['BRIM','PAPER']); assert.ok(coins[0].demo&&coins[1].demo,'demo shops first');
+assert.deepEqual(coins.filter(c=>c.demo).map(c=>c.symbol).sort(),Object.values(SHOPS).map(s=>s.coinSymbol).sort()); assert.ok(coins.slice(0,Object.keys(SHOPS).length).every(c=>c.demo),'demo shops first');
 for(const c of coins){ const a=c.demo&&await shopView(c.demo); if(a){ assert.equal(c.price,a.price); assert.equal(c.inCurve,a.stockInCurve); assert.equal(c.inPot,a.potStock); assert.equal(c.terms.rate,a.terms.rate) } }
 ok(`the board reads ${coins.length} coins from the chain`);
 
@@ -110,5 +110,14 @@ assert.ok(after>0.002,'the top up covers the launch with room to spare');
 { const fake=Keypair.generate(), rule=W.PublicKey.findProgramAddressSync([Buffer.from('rule'),new W.PublicKey(made.mint).toBuffer()],new W.PublicKey(config.hook))[0].toBase58();
   const real=conn.svm.getAccount(rule), data=Uint8Array.from(real.data); data.set(fake.publicKey.toBytes(),32);       // the rule points somewhere else
   conn.svm.setAccount({...real,data}); assert.ok(!(await G.board()).some(c=>c.mint===made.mint)); conn.svm.setAccount(real); ok('a coin whose rule does not match its curve is left off') }
+
+// every shop on the page sells: a fresh visitor buys once at each
+{ const v=Keypair.generate(), who=v.publicKey.toBase58(); await G.fundGuest(who);
+  for(const [id,shop] of Object.entries(SHOPS)){
+    const c=await G.checkout({shopId:id,customer:who,price:shop.item.price,lessonDone:false});
+    const tx=VersionedTransaction.deserialize(Buffer.from(c.tx,'base64')); tx.sign([v]);
+    const r=await G.relay(Buffer.from(tx.serialize()).toString('base64')); assert.equal(r.error,null,id+' sale');
+    assert.equal(c.window,shop.returnSeconds,id+' return window') }
+  ok(`a sale goes through at all ${Object.keys(SHOPS).length} shops`) }
 
 console.log(`\n${passed} checks passed`);

@@ -2,43 +2,41 @@
 import Link from 'next/link';
 import {useState} from 'react';
 import {useGular} from '../../components/Shell.js';
-import {api,signBase64,explorer} from '../../lib/client.js';
+import {Start} from '../../components/States.js';
+import {api,addReceipt,signBase64,explorer} from '../../lib/client.js';
 import {PRESETS,LABELS} from '../../lib/presets.mjs';
 
 const STEPS=['Making the curve','Launching the coin with its rule','Setting what a purchase earns'];
 const keys=k=>Object.keys(PRESETS[k]).sort((a,b)=>PRESETS[k][a]-PRESETS[k][b]);
 
 export default function Launch(){
-  const {guest,address,funded,state,join,joining,refresh}=useGular();
+  const {guest,address,funded,status,state,refresh}=useGular();
   const [form,setForm]=useState({name:'',symbol:'',reward:'2',window:'none',off:'5',level:'1'});
-  const [busy,setBusy]=useState(''), [done,setDone]=useState(null), [error,setError]=useState('');
+  const [busy,setBusy]=useState(''), [done,setDone]=useState(null), [error,setError]=useState(''), [step,setStep]=useState(-1);
   const set=k=>e=>setForm(f=>({...f,[k]:k==='symbol'?e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''):e.target.value}));
 
   async function submit(e){
-    e.preventDefault(); setError(''); setDone(null);
+    e.preventDefault(); setError(''); setDone(null); setStep(-1);
     let landed=0;
     try{ setBusy('Preparing your launch');
       const l=await api('launch',{wallet:address,...form});
       const links=[];
-      for(let i=0;i<l.txs.length;i++){ setBusy(`Step ${i+1} of ${l.txs.length}. ${STEPS[i]}`);
+      for(let i=0;i<l.txs.length;i++){ setBusy(`Step ${i+1} of ${l.txs.length} on devnet`); setStep(i);
         const sent=await api('send',{tx:signBase64(guest,l.txs[i]),lastValidBlockHeight:l.lastValidBlockHeight});
         if(sent.error)throw Error(sent.error.message);
         landed++; links.push(sent.signature) }
+      setStep(3); addReceipt(address,`Launched ${form.name.trim()}`,links[1]);
       await api('board?fresh=1').catch(()=>{}); await refresh(true);
       setDone({name:form.name.trim(),links}) }
-    catch(e){ setError(landed?`${e.message} The launch stopped after step ${landed} of 3. Launch again to make a fresh coin.`:e.message) }
+    catch(e){ setError(landed?`${e.message} The launch stopped after step ${landed} of 3, so that coin is not finished. Launch again to make a fresh one.`:`${e.message} Your form is still filled in, so you can try again.`) }
     setBusy('') }
 
   return (<>
     <section className="hero">
       <h1>Launch your coin</h1>
-      <p>For a shop. Pick the stock, name the coin and set what your customers get. It launches on Meteora with one extra rule: nobody can buy it.</p>
+      <p>This is the shop's side. Name a coin and set what your customers get. It launches on Meteora with one extra rule, nobody can buy it, and then it's on the launch board.</p>
     </section>
-    {!funded&&<div className="card start">
-      <h2>You need a wallet to launch</h2>
-      <p>"Try it" makes one in this browser with a little test money. It becomes the shop.</p>
-      <button className="btn" onClick={join} disabled={!!joining}>{joining||'Try it'}</button>
-    </div>}
+    <Start title="You need a wallet to launch" text="Try it makes one in this browser with test money. It becomes the shop."/>
     <form className="card form" onSubmit={submit}>
       <label>Stock behind the coin
         <select defaultValue="test"><option value="test">Test stock</option></select>
@@ -54,7 +52,8 @@ export default function Launch(){
       <Choice name="off" title="Price for holders" value={form.off} onChange={set('off')}/>
       {form.off!=='none'&&<Choice name="level" title="A holder has at least" value={form.level} onChange={set('level')}/>}
       <p className="fine">Launching takes three transactions and about 0.01 devnet SOL. Gular's test launch fund covers it.</p>
-      <button className="btn" disabled={!funded||!!busy}>{busy||(funded?'Launch on devnet':'Press Try it first')}</button>
+      <button className="btn" disabled={!funded||!!busy}>{busy||(funded?'Launch on devnet':status==='loading'?'Reading your wallet':status==='failed'?'Wallet not loaded':'Press Try it first')}</button>
+      {step>=0&&<ol className="progress" role="status">{STEPS.map((s,i)=><li key={s} className={i<step?'is-done':i===step?'is-now':''}><span>{s}</span><small>{i<step?'Done':i===step?(busy?'Working':'Stopped'):'Next'}</small></li>)}</ol>}
       {error&&<p className="note bad" role="alert">{error}</p>}
     </form>
     {done&&<div className="card" role="status">

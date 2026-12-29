@@ -14,7 +14,7 @@ The tests run in a local simulator (LiteSVM), with fake balances. The two progra
 - `code/programs/evil_hook.c` a bad hook, used only to attack ours in a test
 - `code/t*.mjs` and `code/extras.mjs` the tests
 - `code/devnet.mjs` deploys to devnet and runs the seven proofs. `code/devnet-local.mjs` lets it rehearse on the simulator
-- `code/demo.mjs` sets up the two demo shops on devnet
+- `code/demo.mjs` sets up the demo shops on devnet
 - `app/` the site (Next.js). [app/DESIGN.md](app/DESIGN.md) is its design system
 - `inputs/` Meteora's programs, which the tests load
 - [RESULTS.md](RESULTS.md) every result, what failed and what the build must do
@@ -51,7 +51,7 @@ Keep that wallet file and never share it, because the programs' upgrade key and 
 
 ## The site
 
-Gular is a launchpad. The home page says so and shows the launch board, every coin on the program and the stock behind it, read from Solana. Launch is a form where a shop picks the stock, names its coin and sets the reward, return window and holder price. Shop is two demo shops where you pay test USDC and get the coin. My coins is where a waiting coin arrives and you swap back for stock. Lesson is one minute on why the price moved, and it unlocks the first purchase bonus. "Try it" makes a wallet in the browser and gives it a little devnet SOL, test USDC and test stock.
+Gular is a launchpad. The home page says so and shows the launch board, every coin on the program and the stock behind it, read from Solana. Launch is a form where a shop picks the stock, names its coin and sets the reward, return window and holder price. Shop is the demo shops, where you pay test USDC and get the coin. My coins is where a waiting coin arrives and you swap back for stock. Lesson is one minute on why the price moved, and it unlocks the first purchase bonus. "Try it" makes a wallet in the browser and gives it a little devnet SOL, test USDC and test stock.
 
 A wallet extension can't connect yet, and lessons 1 and 3 and the refund screen aren't built. A coin launched from the form gets no checkout on the site, because the shop has to sign each sale itself.
 
@@ -59,12 +59,12 @@ A launch is three transactions. The server builds them, makes the two one-time k
 
 The board only lists a coin if the chain shows the whole rule is on it: our hook on the coin, a rule that points at that coin's own curve and our gate, and a stock the site knows.
 
-The two demo shops are on devnet. Their names, items and prices are in `app/config/shops.json`, and their addresses are in `app/config/devnet.json`.
+The demo shops are a charting app, a merch store with returns, a coffee roaster and a game top-up counter. All four names are made up. Their names, items and prices are in `app/config/shops.json`, and their addresses are in `app/config/devnet.json`.
 
     cd code && npm ci && node demo.mjs     # needs the devnet wallet. Writes app/.env.local
     cd ../app && npm ci && npm run build && npm start
 
-`demo.mjs` writes the server's keys to `app/.env.local`: the two shops, the lesson key, the guest fund and a secret for lesson passes. None of them can change the programs. The file is never committed. On a host such as Vercel, set the root directory to `app` and put those values in the host's secret settings.
+`demo.mjs` writes the server's keys to `app/.env.local`: the shops, the lesson key, the guest fund and a secret for lesson passes. None of them can change the programs. The file is never committed. On a host such as Vercel, set the root directory to `app` and put those values in the host's secret settings.
 
 `node test/flow.mjs` in `app/` runs the whole path on the local simulator with the same server code, launch and board included, and checks that the site's instructions match the tested ones. `node test/local-site.mjs` after a build serves the whole site against the simulator, so you can click through it without devnet.
 

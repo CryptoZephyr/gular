@@ -4,6 +4,7 @@ import {useState} from 'react';
 import SHOPS from '../../config/shops.json';
 import CHAIN from '../../config/devnet.json';
 import {useGular} from '../../components/Shell.js';
+import {Start} from '../../components/States.js';
 import {Curve} from '../../components/Curve.js';
 import {priceAt} from '../../lib/curve.mjs';
 import {api,dollars,stock} from '../../lib/client.js';
@@ -12,17 +13,17 @@ import {QUESTIONS} from '../../lib/lesson.mjs';
 const full=CHAIN.curveStock/1e6;
 
 export default function Lesson(){
-  const {state,address,pass,savePass,join,joining,funded}=useGular();
+  const {state,address,pass,savePass,funded,status}=useGular();
   const [at,setAt]=useState(full*0.5), [answers,setAnswers]=useState([]), [wrong,setWrong]=useState([]), [error,setError]=useState(''), [busy,setBusy]=useState(false);
   const shops=(state?.shops||[]).map(s=>({name:SHOPS[s.id].name,held:s.stockInCurve,price:s.price}));
   async function check(e){
     e.preventDefault(); setError(''); setBusy(true);
     try{ const r=await api('lesson',{wallet:address,answers:QUESTIONS.map((_,i)=>answers[i]??-1)});
       if(r.passed){ savePass(r.pass); setWrong([]) } else setWrong(r.wrong) }
-    catch(err){ setError(err.message) }
+    catch(err){ setError(`${err.message} Your answers are still here, so press the button again.`) }
     setBusy(false) }
   return (<>
-    <section className="hero"><h1>Why the price moved</h1><p>One minute. No trading, no order book, just one line.</p></section>
+    <section className="hero"><h1>Why the price moved</h1><p>A one minute read on what a Gular coin is worth and why. It's optional. Answer the two questions at the end and your first purchase gets 5% more stock.</p></section>
 
     <div className="card">
       <h2>The line sets the price</h2>
@@ -32,7 +33,7 @@ export default function Lesson(){
       <label className="slide">Slide to put stock in
         <input type="range" min="0" max={full*1.4} step={full/200} value={at} onChange={e=>setAt(+e.target.value)}/></label>
       <p className="reading" role="status"><b>{stock(+at.toFixed(2))}</b> test stock in, one coin costs <b>{dollars(priceAt(at,full))}</b></p>
-      <p className="fine">Test prices. The small dots are the two demo shops right now, read from devnet. Near $125 the line turns almost flat, so the curve never fills and the coin keeps its rule.</p>
+      <p className="fine">Test prices. The small dots are the demo shops right now, read from devnet. Near $125 the line turns almost flat, so the curve never fills and the coin keeps its rule.</p>
       <details><summary>See it as a table</summary>
         <table><thead><tr><th>Stock in the curve</th><th>Price of a coin</th></tr></thead>
           <tbody>{[0,0.25,0.5,0.75,1,1.4].map(f=><tr key={f}><td>{stock(f*full)}</td><td>{dollars(priceAt(f*full,full))}</td></tr>)}</tbody></table>
@@ -47,9 +48,10 @@ export default function Lesson(){
       <p>That promise is counted in stock. If the stock itself is worth less, so is what you hold.</p>
     </div>
 
+    <Start title="Make a wallet to answer" text="The bonus needs somewhere to go. We make a wallet in this browser and give it test money."/>
     <div className="card">
       <h2>Two questions</h2>
-      {!funded&&<><p>Make a wallet first, so the bonus has somewhere to go.</p><button className="btn" onClick={join} disabled={!!joining}>{joining||'Try it'}</button></>}
+      {!funded&&<p className="muted">The questions open once you have a wallet.</p>}
       {funded&&pass&&<><p className="note good" role="status">{state.me.bonusUsed?'You passed, and you have used your bonus.':'You passed. Your first purchase gets a 5% bonus in stock.'}</p><Link className="btn" href="/shop">Go to the shops</Link></>}
       {funded&&!pass&&<form onSubmit={check}>
         {QUESTIONS.map((q,i)=><fieldset key={q.q}><legend>{q.q}</legend>

@@ -6,7 +6,8 @@ import deployed from '../config/devnet.json';
 import SHOPS from '../config/shops.json';
 
 // local testing points the site at the simulator's addresses
-const cfg=process.env.GULAR_CONFIG?JSON.parse(process.env.GULAR_CONFIG):deployed;
+const chain=process.env.GULAR_CONFIG?JSON.parse(process.env.GULAR_CONFIG):deployed;
+const cfg={...chain,shops:Object.fromEntries(Object.entries(chain.shops).filter(([id])=>SHOPS[id]))};
 const DEVNET_GENESIS='EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 const conn=new Connection(process.env.RPC_URL||'https://api.devnet.solana.com','confirmed');
 export const G=gular(conn,cfg,process.env);
@@ -25,7 +26,8 @@ export function route(fn){
     try{ await devnetOnly();
       const body=request.method==='POST'?await request.json().catch(()=>{throw new Refuse('Send JSON')}):null;
       return await fn({request,body}) }
-    catch(e){ const known=e instanceof Refuse||/^[A-Z][^{\n]{3,140}$/.test(e.message||'');
+    catch(e){ // only our own short sentences reach the screen. A library's complaint about a reply from devnet does not
+      const known=e instanceof Refuse||e.name!=='StructError'&&/^[A-Z][^{\n]{3,140}$/.test(e.message||'');
       if(!known)console.error(e.message);
       return Response.json({error:known?e.message:'Devnet did not answer properly. Try again in a moment.'},{status:e.status||(known?400:502)}) } } }
 

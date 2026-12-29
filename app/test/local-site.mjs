@@ -24,7 +24,8 @@ const calls={
   getBalance:async([k])=>value(await conn.getBalance(new PublicKey(k))),
   sendTransaction:([b64,o])=>conn.sendRawTransaction(Buffer.from(b64,'base64'),o||{}),
   getSignatureStatuses:async([sigs])=>value(await Promise.all(sigs.map(async s=>{const x=(await conn.getSignatureStatus(s)).value; return x&&{slot:1,confirmations:null,...x}}))),
-  simulateTransaction:async([b64,o])=>{ const r=await conn.simulateTransaction(tx(b64),{accounts:o?.accounts}); return value(r.value) },
+  simulateTransaction:async([b64,o])=>{ const r=await conn.simulateTransaction(tx(b64),{accounts:o?.accounts});
+    return value({...r.value,accounts:r.value.accounts?.map(a=>a&&{executable:false,rentEpoch:0,lamports:0,owner:'11111111111111111111111111111111',...a})}) },
 };
 createServer((req,res)=>{ let body=''; req.on('data',d=>body+=d); req.on('end',async()=>{
   const q=JSON.parse(body), one=async({id,method,params})=>{

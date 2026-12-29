@@ -12,8 +12,8 @@ export function Curve({full,at,onAt,shops=[]}){
   // one label when the shops sit on top of each other, otherwise one each, kept inside the chart
   // under and to the right of the dot, where the rising line isn't
   const spot=(q,text,dy)=>{ const px=x(Math.min(max,q)), flip=px>W-110; return {text,x:flip?px-8:px+26,end:flip,y:Math.min(H-B-3,y(priceAt(q,full))+dy)} };
-  const near=shops.length===2&&Math.abs(x(shops[0].held)-x(shops[1].held))<40;
-  const labels=near?[spot(Math.max(shops[0].held,shops[1].held),'both shops now',4)]:shops.map((s,i)=>spot(s.held,s.name,i?14:-4));
+  const near=shops.length>2||(shops.length===2&&Math.abs(x(shops[0].held)-x(shops[1].held))<40);
+  const labels=near?[spot(Math.max(...shops.map(s=>s.held)),shops.length>2?'the shops now':'both shops now',4)]:shops.map((s,i)=>spot(s.held,s.name,i?14:-4));
   return (
     <svg ref={ref} className="curve" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The price of a coin rises as stock goes into its curve, from 100 to 125 test dollars, then stays nearly flat"
       onPointerDown={point} onPointerMove={e=>(e.buttons||e.pointerType==='mouse')&&point(e)}>
