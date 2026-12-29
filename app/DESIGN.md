@@ -53,9 +53,17 @@ Bricolage Grotesque for headings and numbers, Figtree for text. Both OFL, served
 
 Phone first, one column, 640 px at most. 16 px side margin and an 8 px grid. Cards are Foam with a 16 px radius and no shadow. Controls are 48 px tall with a 12 px radius.
 
+## Every screen stands alone
+
+The first real success is: a visitor with no wallet buys something, sees test stock put in for them, and takes it out. Each screen opens by saying what it is and what to do there. Shop, My coins and Home show the three steps of that loop, with where the visitor is, read from the chain.
+
+## States
+
+Loading shows a block in the shape of what is coming. "Couldn't load" never looks like "you have nothing". An error says what failed, what is still safe and what to press. A success stays on the page, links to its devnet record and names the next step. Receipts are kept in the browser and labelled that way.
+
 ## Footer
 
-Home ends with the one big moment: a full width Deep panel with the pouch mark, "Earn it. You can't buy it.", the two ways in, links to every page, the test money notice and the name set as wide as the screen. Every other page ends with a short Deep footer that keeps the name, the links and the notice.
+Links are grouped: the name with one line, then Product, Learn and Legal, two columns on a phone. Home opens its footer with "Earn it. You can't buy it." and closes it with the name as wide as the screen. Other pages show the grouped links only.
 
 ## Rules
 

@@ -1,33 +1,36 @@
 'use client';
 import Link from 'next/link';
+import {useRouter} from 'next/navigation';
 import {useCallback,useEffect,useState} from 'react';
+import {useGular} from '../components/Shell.js';
+import {Loading,Path} from '../components/States.js';
 import {api,address,dollars,stock} from '../lib/client.js';
 import {PRESETS,LABELS} from '../lib/presets.mjs';
 
 export default function Home(){
   const [coins,setCoins]=useState(null), [error,setError]=useState('');
-  const load=useCallback(()=>{ setError(''); api('board').then(x=>setCoins(x.coins)).catch(e=>setError(e.message)) },[]);
+  const {status,join,joining,joinError}=useGular(), router=useRouter();
+  const load=useCallback(()=>{ setError(''); setCoins(null); api('board').then(x=>setCoins(x.coins)).catch(e=>setError(e.message)) },[]);
   useEffect(load,[load]);
+  async function start(){ if(await join())router.push('/shop') }
   return (<>
     <section className="hero">
       <h1>A launchpad for coins backed by stock.</h1>
       <p>A shop launches its own coin on Meteora with a stock behind it. Customers earn it when they buy something. Nobody can buy it.</p>
       <div className="two">
-        <Link className="btn" href="/launch">Launch a coin</Link>
-        <Link className="btn ghost" href="/shop">Try a demo shop</Link>
+        {status==='new'?<button className="btn" onClick={start} disabled={!!joining}>{joining||'Earn your first coin'}</button>
+          :<Link className="btn" href="/shop">{status==='ready'?'Go to the shops':'See the demo shops'}</Link>}
+        <Link className="btn ghost" href="/launch">Launch a coin</Link>
       </div>
+      {joinError&&<p className="note bad" role="alert">{joinError} Press the button to try again.</p>}
     </section>
-    <ol className="card steps">
-      <li><b>Launch</b><span>A shop names its coin and sets what a purchase earns.</span></li>
-      <li><b>Earn</b><span>A customer pays the shop. Stock goes into the coin for them.</span></li>
-      <li><b>Take it out</b><span>They swap the coin back whenever they like, for at least the stock put in.</span></li>
-    </ol>
-    <section className="board" aria-labelledby="board">
-      <h2 id="board">Launch board</h2>
-      <p className="muted">Every coin on Gular and the stock behind it, read from Solana devnet.</p>
-      {error&&<p className="note bad" role="alert">{error} <button className="linkish" onClick={load}>Try again</button></p>}
-      {!coins&&!error&&<p className="note" role="status">Reading the coins from devnet</p>}
-      {coins&&!coins.length&&<p className="note">No coins yet. <Link href="/launch">Launch the first one</Link>.</p>}
+    <Path full/>
+    <section className="board" id="board" aria-labelledby="board-title">
+      <h2 id="board-title">Launch board</h2>
+      <p className="muted">Every coin launched on Gular and the stock behind it right now. Sales make that number grow.</p>
+      {error&&<div className="card" role="alert"><p>We couldn't read the coins just now. They're safe on devnet. {error}</p><button className="btn ghost" onClick={load}>Try again</button></div>}
+      {!coins&&!error&&<><Loading label="Reading the coins from devnet" lines={4}/><Loading label="" lines={4}/></>}
+      {coins&&!coins.length&&<div className="card"><p>No coins yet.</p><Link className="btn ghost" href="/launch">Launch the first one</Link></div>}
       {coins?.map(c=><Coin key={c.mint} coin={c}/>)}
     </section>
   </>);

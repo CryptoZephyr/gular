@@ -26,7 +26,8 @@ export function route(fn){
     try{ await devnetOnly();
       const body=request.method==='POST'?await request.json().catch(()=>{throw new Refuse('Send JSON')}):null;
       return await fn({request,body}) }
-    catch(e){ const known=e instanceof Refuse||/^[A-Z][^{\n]{3,140}$/.test(e.message||'');
+    catch(e){ // only our own short sentences reach the screen. A library's complaint about a reply from devnet does not
+      const known=e instanceof Refuse||e.name!=='StructError'&&/^[A-Z][^{\n]{3,140}$/.test(e.message||'');
       if(!known)console.error(e.message);
       return Response.json({error:known?e.message:'Devnet did not answer properly. Try again in a moment.'},{status:e.status||(known?400:502)}) } } }
 

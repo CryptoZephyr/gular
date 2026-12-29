@@ -4,6 +4,7 @@ import {useState} from 'react';
 import SHOPS from '../../config/shops.json';
 import CHAIN from '../../config/devnet.json';
 import {useGular} from '../../components/Shell.js';
+import {Start} from '../../components/States.js';
 import {Curve} from '../../components/Curve.js';
 import {priceAt} from '../../lib/curve.mjs';
 import {api,dollars,stock} from '../../lib/client.js';
@@ -12,17 +13,17 @@ import {QUESTIONS} from '../../lib/lesson.mjs';
 const full=CHAIN.curveStock/1e6;
 
 export default function Lesson(){
-  const {state,address,pass,savePass,join,joining,funded}=useGular();
+  const {state,address,pass,savePass,funded,status}=useGular();
   const [at,setAt]=useState(full*0.5), [answers,setAnswers]=useState([]), [wrong,setWrong]=useState([]), [error,setError]=useState(''), [busy,setBusy]=useState(false);
   const shops=(state?.shops||[]).map(s=>({name:SHOPS[s.id].name,held:s.stockInCurve,price:s.price}));
   async function check(e){
     e.preventDefault(); setError(''); setBusy(true);
     try{ const r=await api('lesson',{wallet:address,answers:QUESTIONS.map((_,i)=>answers[i]??-1)});
       if(r.passed){ savePass(r.pass); setWrong([]) } else setWrong(r.wrong) }
-    catch(err){ setError(err.message) }
+    catch(err){ setError(`${err.message} Your answers are still here, so press the button again.`) }
     setBusy(false) }
   return (<>
-    <section className="hero"><h1>Why the price moved</h1><p>One minute. No trading, no order book, just one line.</p></section>
+    <section className="hero"><h1>Why the price moved</h1><p>A one minute read on what a Gular coin is worth and why. It's optional. Answer the two questions at the end and your first purchase gets 5% more stock.</p></section>
 
     <div className="card">
       <h2>The line sets the price</h2>
@@ -47,9 +48,10 @@ export default function Lesson(){
       <p>That promise is counted in stock. If the stock itself is worth less, so is what you hold.</p>
     </div>
 
+    <Start title="Make a wallet to answer" text="The bonus needs somewhere to go. We make a wallet in this browser and give it test money."/>
     <div className="card">
       <h2>Two questions</h2>
-      {!funded&&<><p>Make a wallet first, so the bonus has somewhere to go.</p><button className="btn" onClick={join} disabled={!!joining}>{joining||'Try it'}</button></>}
+      {!funded&&<p className="muted">The questions open once you have a wallet.</p>}
       {funded&&pass&&<><p className="note good" role="status">{state.me.bonusUsed?'You passed, and you have used your bonus.':'You passed. Your first purchase gets a 5% bonus in stock.'}</p><Link className="btn" href="/shop">Go to the shops</Link></>}
       {funded&&!pass&&<form onSubmit={check}>
         {QUESTIONS.map((q,i)=><fieldset key={q.q}><legend>{q.q}</legend>
