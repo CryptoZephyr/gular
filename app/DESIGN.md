@@ -17,7 +17,9 @@ A gular pouch is the throat pouch a seabird keeps its catch in. A Gular coin wor
 
 ## Signature object: the Pouch
 
-A drawn pouch that fills with stock. It is the logo, the reward after a purchase and the main thing on My coins. Its fill is a reading of the chain, never decoration. The number beside it says how much test stock is inside.
+A drawn pouch that fills with stock. It is the reward after a purchase and the main thing on My coins. Its fill is a reading of the chain, never decoration. The number beside it says how much test stock is inside.
+
+The logo is its own drawing: a bag shaped like a G with a gold coin in it (#FBA301), cream on dark and Deep on light. The tab icon puts the cream bag on a Deep tile. The header and footer use the cream bag with no tile (`app/components/Mark.js`).
 
 ## Colour, 60/30/10
 

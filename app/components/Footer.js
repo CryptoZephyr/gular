@@ -1,11 +1,11 @@
 'use client';
 import Link from 'next/link';
+import {Mark} from './Mark.js';
 
 const GROUPS=[
   ['Product',[['/shop','Demo shops'],['/launch','Launch a coin'],['/#board','Launch board'],['/coins','My coins']]],
   ['Learn',[['/#how','How it works'],['/lesson','Why the price moved']]],
 ];
-const Mark=({size})=><svg className="foot-mark" viewBox="0 0 48 46" width={size} height={size*46/48} aria-hidden="true"><path d="M12 6h24c1 8 10 13 10 24 0 9-9 16-22 16S2 39 2 30C2 19 11 14 12 6z"/><path d="M11 6h26"/></svg>;
 
 // the closing panel. Home gets the big opening and the name across the screen. Every page gets the same grouped links
 export function Footer({path}){

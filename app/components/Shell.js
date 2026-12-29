@@ -4,6 +4,7 @@ import {usePathname} from 'next/navigation';
 import {createContext,useCallback,useContext,useEffect,useState} from 'react';
 import {api,loadGuest,makeGuest,passKey,stock} from '../lib/client.js';
 import {Footer} from './Footer.js';
+import {Mark} from './Mark.js';
 
 const Ctx=createContext(null);
 export const useGular=()=>useContext(Ctx);
@@ -40,7 +41,7 @@ export function Shell({children}){
     <Ctx.Provider value={{guest,address,ready,state,status,refresh,join,joining,joinError:joinFrom==='page'?joinError:'',funded,pass,savePass,error}}>
       <header className="top">
         <div className="wrap top-row">
-          <Link href="/" className="brand"><img src="/icon.svg" alt="" width="32" height="32"/>Gular</Link>
+          <Link href="/" className="brand"><Mark size={36}/>Gular</Link>
           {status==='ready'?<div className="money" aria-label="Your test money"><span><b>{stock(me.usdc)}</b> test USDC</span></div>
             :status==='new'?<button className="btn small coral" onClick={()=>join('header')} disabled={!!joining}>{joining?'Setting up':'Try it'}</button>
             :<div className="money">{status==='loading'?'Reading your wallet':'Wallet not loaded'}</div>}

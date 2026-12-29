@@ -15,8 +15,7 @@ p+p{margin-top:8px}
 
 .top{background:var(--deep);color:var(--foam)}
 .top-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;padding-bottom:8px;min-height:64px}
-.brand{display:flex;align-items:center;gap:10px;color:var(--foam);text-decoration:none;font:700 22px var(--head)}
-.brand img{border-radius:8px;box-shadow:0 0 0 1px #ffffff26}
+.brand{display:flex;align-items:center;gap:8px;color:var(--foam);text-decoration:none;font:700 22px var(--head)}
 .money b{color:var(--coral);font-weight:700}
 .tabs{display:flex;gap:4px}
 .tabs a{color:var(--foam);text-decoration:none;padding:10px 14px 12px;border-bottom:3px solid transparent;font-weight:550}
@@ -104,8 +103,6 @@ legend{font-weight:650;margin-bottom:8px}
 .option input{accent-color:var(--pouch);width:18px;height:18px;flex:none}
 
 .foot{margin-top:24px;background:var(--deep);color:var(--foam);padding-top:48px;overflow:hidden}
-.foot-mark path:first-child{fill:var(--coral)}
-.foot-mark path:last-child{stroke:var(--foam);stroke-width:5;stroke-linecap:round}
 .foot h2{font-size:clamp(36px,11.2vw,72px);font-weight:700;line-height:1.02;margin-top:20px}
 .foot h2 span{display:block}
 .foot p{color:var(--sunk);margin-top:16px;max-width:28em}
