@@ -55,7 +55,7 @@ Phone first, one column, 640 px at most. 16 px side margin and an 8 px grid. Car
 
 ## Footer
 
-The one big moment on a page. A full width Deep panel with the pouch mark, "Earn it. You can't buy it.", the two ways in, links to every page, the test money notice and the name set as wide as the screen. It is the same on every page, except that a button never points at the page you are on.
+Home ends with the one big moment: a full width Deep panel with the pouch mark, "Earn it. You can't buy it.", the two ways in, links to every page, the test money notice and the name set as wide as the screen. Every other page ends with a short Deep footer that keeps the name, the links and the notice.
 
 ## Rules
 

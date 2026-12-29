@@ -52,23 +52,27 @@ export function Shell({children}){
   );
 }
 
-// the closing panel on every page: what Gular is, where to go next, and what is test
+// the closing panel: the big one on Home, a short one everywhere else. Both keep the links and what is test.
 function Footer({path,tabs}){
+  const big=path==='/';
+  const mark=<svg className="foot-mark" viewBox="0 0 48 46" width={big?56:28} height={big?54:27} aria-hidden="true"><path d="M12 6h24c1 8 10 13 10 24 0 9-9 16-22 16S2 39 2 30C2 19 11 14 12 6z"/><path d="M11 6h26"/></svg>;
   return (
-    <footer className="foot">
+    <footer className={big?'foot':'foot small'}>
       <div className="wrap">
-        <svg className="foot-mark" viewBox="0 0 48 46" width="56" height="54" aria-hidden="true"><path d="M12 6h24c1 8 10 13 10 24 0 9-9 16-22 16S2 39 2 30C2 19 11 14 12 6z"/><path d="M11 6h26"/></svg>
-        <h2><span>Earn it. </span><span>You can't buy it.</span></h2>
-        <p>Every Gular coin has stock behind it, put there when a customer buys something.</p>
-        <div className="foot-go">
-          {path!=='/launch'&&<Link className="btn coral" href="/launch">Launch a coin</Link>}
-          {path!=='/shop'&&<Link className="btn line" href="/shop">Try a demo shop</Link>}
-        </div>
+        {big?<>
+          {mark}
+          <h2><span>Earn it. </span><span>You can't buy it.</span></h2>
+          <p>Every Gular coin has stock behind it, put there when a customer buys something.</p>
+          <div className="foot-go">
+            <Link className="btn coral" href="/launch">Launch a coin</Link>
+            <Link className="btn line" href="/shop">Try a demo shop</Link>
+          </div>
+        </>:<div className="foot-brand">{mark}Gular</div>}
         <nav aria-label="Footer">
           {tabs.map(([href,name])=><Link key={href} href={href} aria-current={path===href?'page':undefined}>{name}</Link>)}
         </nav>
         <p className="foot-test">Runs on Solana devnet with test money only. The stock is a test stock, not a real one. The contracts have not been audited.</p>
-        <div className="foot-name" aria-hidden="true">Gular</div>
+        {big&&<div className="foot-name" aria-hidden="true">Gular</div>}
       </div>
     </footer>
   );
