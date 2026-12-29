@@ -53,6 +53,8 @@ Keep that wallet file and never share it, because the programs' upgrade key and 
 
 Gular is a launchpad. The home page says so and shows the launch board, every coin on the program and the stock behind it, read from Solana. Launch is a form where a shop picks the stock, names its coin and sets the reward, return window and holder price. Shop is the demo shops, where you pay test USDC and get the coin. My coins is where a waiting coin arrives and you swap back for stock. Lesson is one minute on why the price moved, and it unlocks the first purchase bonus. "Try it" makes a wallet in the browser and gives it a little devnet SOL, test USDC and test stock.
 
+Home also shows the activity so far: test volume, purchases, wallets given test money, stock the shops put in and the newest actions, all read from devnet, our own testing included. The public devnet node reads history slowly, so the server takes what happened before from `app/config/activity.json` and reads only what is newer. Run `node scripts/activity.mjs` in `app/` now and then to bring that file up to date. `RPC_URL` points the site at a faster devnet node.
+
 A wallet extension can't connect yet, and lessons 1 and 3 and the refund screen aren't built. A coin launched from the form gets no checkout on the site, because the shop has to sign each sale itself.
 
 A launch is three transactions. The server builds them, makes the two one-time keys and tops the launcher's wallet up to 0.03 devnet SOL from the test launch fund. On devnet it costs about 0.011. The browser wallet becomes the shop.

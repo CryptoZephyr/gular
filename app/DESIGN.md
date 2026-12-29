@@ -61,6 +61,10 @@ The first real success is: a visitor with no wallet buys something, sees test st
 
 Loading shows a block in the shape of what is coming. "Couldn't load" never looks like "you have nothing". An error says what failed, what is still safe and what to press. A success stays on the page, links to its devnet record and names the next step. Receipts are kept in the browser and labelled that way.
 
+## Activity on Home
+
+Four numbers under the first buttons (test volume, purchases, wallets given test money, stock the shops put in), each with its last 24 hours, and a short list of the newest actions after the three steps. Every number is read from devnet. It says it is test money and that our own testing is counted. A failed read shows as a failed read, never as zero.
+
 ## Footer
 
 Links are grouped: the name with one line, then Product, Learn and Legal, two columns on a phone. Home opens its footer with "Earn it. You can't buy it." and closes it with the name as wide as the screen. Other pages show the grouped links only.

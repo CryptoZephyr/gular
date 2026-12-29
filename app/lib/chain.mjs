@@ -188,5 +188,5 @@ export function gular(conn,cfg,keys={}){
     return submit(tx,opts?.lastValidBlockHeight,opts) }
 
   const pad=launchpad(conn,cfg,{rewards,hook,stock,usdc,key,build,b64});
-  return {...pad,state,checkout,claim,swapBack,outsider,fundGuest,relay,submit,shopOf,ix:{buyIx,holdIx,claimIx,backIx,outsiderIx},rent};
+  return {...pad,cfg,state,checkout,claim,swapBack,outsider,fundGuest,relay,submit,shopOf,ix:{buyIx,holdIx,claimIx,backIx,outsiderIx},rent};
 }

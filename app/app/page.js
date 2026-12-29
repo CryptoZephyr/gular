@@ -4,12 +4,13 @@ import {useRouter} from 'next/navigation';
 import {useCallback,useEffect,useState} from 'react';
 import {useGular} from '../components/Shell.js';
 import {Loading,Path} from '../components/States.js';
+import {useActivity,Stats,Feed} from '../components/Activity.js';
 import {api,address,dollars,stock} from '../lib/client.js';
 import {PRESETS,LABELS} from '../lib/presets.mjs';
 
 export default function Home(){
   const [coins,setCoins]=useState(null), [error,setError]=useState('');
-  const {status,join,joining,joinError}=useGular(), router=useRouter();
+  const {status,join,joining,joinError}=useGular(), router=useRouter(), activity=useActivity();
   const load=useCallback(()=>{ setError(''); setCoins(null); api('board').then(x=>setCoins(x.coins)).catch(e=>setError(e.message)) },[]);
   useEffect(load,[load]);
   async function start(){ if(await join())router.push('/shop') }
@@ -24,7 +25,9 @@ export default function Home(){
       </div>
       {joinError&&<p className="note bad" role="alert">{joinError} Press the button to try again.</p>}
     </section>
+    <Stats {...activity}/>
     <Path full/>
+    <Feed data={activity.data}/>
     <section className="board" id="board" aria-labelledby="board-title">
       <h2 id="board-title">Launch board</h2>
       <p className="muted">Every coin launched on Gular and the stock behind it right now. Sales make that number grow.</p>
