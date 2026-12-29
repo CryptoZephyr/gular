@@ -1,6 +1,7 @@
 # Gular
 
-**A coin your customers earn by buying from you. Bots can't buy it, because it's never for sale.**
+**The launchpad for coins you can't buy.**\
+**Shop. Earn the coin. Swap it for stock.**
 
 ## The problem
 

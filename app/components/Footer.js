@@ -25,7 +25,7 @@ export function Footer({path}){
         <div className="foot-grid">
           <div>
             <div className="foot-brand"><Mark size={28}/>Gular</div>
-            <p>A launchpad for coins backed by stock.</p>
+            <p>The launchpad for coins you can't buy, only earn.</p>
           </div>
           {GROUPS.map(([title,links])=><nav key={title} aria-label={title}>
             <b>{title}</b>

@@ -16,8 +16,9 @@ export default function Home(){
   async function start(){ if(await join())router.push('/shop') }
   return (<>
     <section className="hero">
-      <h1>A launchpad for coins backed by stock.</h1>
-      <p>A shop launches its own coin on Meteora with a stock behind it. Customers earn it when they buy something. Nobody can buy it.</p>
+      <h1>The launchpad for coins you can't buy.</h1>
+      <p className="tagline">Shop. Earn the coin. Swap it for stock.</p>
+      <p className="fine">A shop launches its own coin on Meteora with a stock behind it. Customers earn it when they buy something.</p>
       <div className="two">
         {status==='new'?<button className="btn" onClick={start} disabled={!!joining}>{joining||'Earn your first coin'}</button>
           :<Link className="btn" href="/shop">{status==='ready'?'Go to the shops':'See the demo shops'}</Link>}

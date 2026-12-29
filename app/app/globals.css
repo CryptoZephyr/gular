@@ -24,6 +24,8 @@ p+p{margin-top:8px}
 
 main{width:100%;flex:1 0 auto;display:flex;flex-direction:column;gap:16px;padding-top:24px;padding-bottom:24px}
 .hero p{margin-top:8px;color:var(--kelp)}
+.hero h1{text-wrap:balance}
+.hero p.tagline{font:650 19px/1.3 var(--head);color:var(--deep);margin-top:12px;text-wrap:balance}
 .card{background:var(--foam);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
 .card p+p{margin-top:0}
 .card header{display:flex;align-items:center;justify-content:space-between;gap:12px}
