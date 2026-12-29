@@ -1,6 +1,7 @@
 import {createRequire} from 'module'; import {createHash} from 'crypto'; import {readFileSync} from 'fs'; import {fileURLToPath} from 'url'; import path from 'path';
 const require=createRequire(import.meta.url);
 import {LESSON} from './testkey.mjs'; export {LESSON};
+import {inputPath} from './inputs.mjs';
 const W=require('@solana/web3.js'), T=require('@solana/spl-token'), L=require('litesvm'), {getTransactionDecoder}=require('@solana/kit');
 const BN=require('bn.js'), {createDbcProgram}=require('@meteora-ag/dynamic-bonding-curve-sdk');
 export {W,T,L,BN}; const {PublicKey,Keypair,Transaction,TransactionInstruction,SystemProgram,ComputeBudgetProgram}=W;
@@ -20,7 +21,7 @@ export class World{
   constructor(){ // cu budget defaults; fake balances only
     this.keys=new Map(); this.auth=new Map(); // test wallets and test mint authorities, by address
     this.svm=new L.LiteSVM(); this.svm.withTransactionHistory(0n); 
-    this.svm.addProgramFromFile(DBC.toBase58(),(process.env.SO_DIR||DIR+'/../inputs')+'/dynamic_bonding_curve.so'); this.svm.addProgramFromFile(DAMM.toBase58(),(process.env.SO_DIR||DIR+'/../inputs')+'/damm_v2.so');
+    this.svm.addProgramFromFile(DBC.toBase58(),inputPath('dynamic_bonding_curve.so')); this.svm.addProgramFromFile(DAMM.toBase58(),inputPath('damm_v2.so'));
     this.airdrop(poolAuth,100); }
   airdrop(k,sol=1000){this.svm.airdrop(k.toBase58(),BigInt(sol)*1000000000n)}
   user(){const k=Keypair.generate();this.airdrop(k.publicKey);this.keys.set(k.publicKey.toBase58(),k);return k}

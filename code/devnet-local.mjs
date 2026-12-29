@@ -1,13 +1,14 @@
 // The rehearsal network for devnet.mjs --local: the handful of RPC calls it uses, answered by the local simulator.
 // SO_DIR can point at other copies of Meteora's programs (for example ones downloaded from devnet).
 import {createRequire} from 'module'; import {mkdtempSync,writeFileSync} from 'fs'; import {tmpdir} from 'os'; import path from 'path';
-import {L,W,DBC,DAMM,DIR,pda} from './lib.mjs';
+import {L,W,DBC,DAMM,pda} from './lib.mjs';
+import {inputPath} from './inputs.mjs';
 const require=createRequire(import.meta.url); const bs58=(x=>x.default||x)(require('bs58')), {getTransactionDecoder}=require('@solana/kit');
 const {PublicKey,Keypair,VersionedTransaction}=W;
 
 export function localNet({sol=1}={}){
-  const svm=new L.LiteSVM(), so=process.env.SO_DIR||path.join(DIR,'..','inputs'), seen=new Map(), lamports=n=>BigInt(Math.round(n*1e9));
-  svm.addProgramFromFile(DBC.toBase58(),so+'/dynamic_bonding_curve.so'); svm.addProgramFromFile(DAMM.toBase58(),so+'/damm_v2.so');
+  const svm=new L.LiteSVM(), seen=new Map(), lamports=n=>BigInt(Math.round(n*1e9));
+  svm.addProgramFromFile(DBC.toBase58(),inputPath('dynamic_bonding_curve.so')); svm.addProgramFromFile(DAMM.toBase58(),inputPath('damm_v2.so'));
   svm.airdrop(pda(['pool_authority'],DBC)[0].toBase58(),lamports(100));
   const keysDir=mkdtempSync(path.join(tmpdir(),'gular-local-')), wallet=Keypair.generate();
   writeFileSync(path.join(keysDir,'wallet.json'),JSON.stringify([...wallet.secretKey]),{mode:0o600}); svm.airdrop(wallet.publicKey.toBase58(),lamports(sol));

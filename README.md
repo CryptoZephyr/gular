@@ -133,7 +133,7 @@ One guest wallet on Dec 29, 2026, the same run that's in the screenshots.
 - `code/t*.mjs` and `code/extras.mjs` the tests
 - `code/devnet.mjs` deploys to devnet and runs the seven proofs. `code/devnet-local.mjs` lets it rehearse on the simulator
 - `code/demo.mjs` sets up the demo shops on devnet
-- `inputs/` Meteora's programs, which the tests load
+- `inputs/` where the tests keep Meteora's two programs. They're downloaded on the first run and aren't stored here. [inputs/README.md](inputs/README.md) says from where
 - [RESULTS.md](RESULTS.md) every result, what failed and what the build must do
 - [INVENT.md](INVENT.md) what Meteora Invent can and can't do for the launch
 
@@ -146,7 +146,7 @@ Every spike runs in the local simulator with fake balances. Nothing touches devn
     cd code
     bash run.sh
 
-The first run installs the test packages from `package-lock.json` and makes a throwaway lesson key, and each run compiles the programs with that key. Compiled programs go to `code/build/` and full output goes to `code/out/`. Neither is in the repo, so clang is needed on a fresh copy. The last line counts what passed and what failed.
+The first run installs the test packages from `package-lock.json`, downloads [Meteora's two programs](inputs/README.md) and makes a throwaway lesson key, and each run compiles the programs with that key. Compiled programs go to `code/build/` and full output goes to `code/out/`. Neither is in the repo, so clang is needed on a fresh copy. The last line counts what passed and what failed.
 
 ### What each spike proves
 
@@ -219,3 +219,7 @@ The rewards program accepts lessons signed by one key only, Gular's. Its public 
 ## Keep out of this repo
 
 Wallet keys, `.env` files and API keys. `.gitignore` covers the usual names, but check before you commit.
+
+## License
+
+Gular is [MIT licensed](LICENSE). Meteora's two programs aren't part of it and aren't stored here, because they're under [Meteora's own licence](inputs/README.md). Everything installed from npm keeps its own licence, including the site's two fonts, which are under the SIL Open Font License.

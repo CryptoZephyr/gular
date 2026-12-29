@@ -14,3 +14,6 @@ keys/
 *.pem
 *.key
 .DS_Store
+
+# Meteora's programs, downloaded by code/inputs.mjs and not stored here
+inputs/*.so

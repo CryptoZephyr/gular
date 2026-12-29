@@ -1,4 +1,4 @@
-# Gular spikes 028 to 040
+# Gular spikes 028 to 041
 
 Run Dec 26, 2026, in a local simulator (LiteSVM 1.6.0) with fake balances. No wallet, no devnet, no mainnet.
 
@@ -46,28 +46,28 @@ Keep the 1.25x ramp, then add a second flat stretch at the top price that is abo
 
 ## Limits of this run
 
-- The curve program file I was given is version 0.2.0 (June 2026). I matched its function and error names against Meteora's git history. The current source is newer: 0.2.2 plus unreleased changes. I read the difference and the swap and hook path is nearly the same, but I didn't run the newer one.
+- The curve program file used here is version 0.2.0 (June 2026). I matched its function and error names against Meteora's git history. The current source is newer: 0.2.2 plus unreleased changes. I read the difference and the swap and hook path is nearly the same, but I didn't run the newer one.
 - I can't say which version is live on devnet. A devnet run is the only proof of that.
-- The file came from another project's public repo, so I can't prove it is Meteora's own build. It behaves the way their source says.
+- The file came from another project's public repo, so at the time I couldn't prove it was Meteora's own build. On Dec 29 I found it matches, byte for byte, the test copy in Meteora's [dynamic-bonding-curve-sdk](https://github.com/MeteoraAg/dynamic-bonding-curve-sdk) repo at commit `5ce6429`. The programs deployed on devnet and mainnet are different builds.
 - Both Gular programs ran as real Solana bytecode, so the compute numbers are real. They are small C test programs, not audited, not the final build. An Anchor version will cost more.
 - The unreleased source adds a function that lets Meteora's operators remove a coin's hook. Once that ships, the one-way rule also depends on trusting Meteora.
 - The stock was a plain SPL token. A Token-2022 stock with an issuer "permanent delegate" was refused as the curve's stock (`InvalidQuoteMint`). In newer versions Meteora has to approve such a token first (a "token badge"). Meteora announced curves paired with Backpack stocks in September 2026, so some are approved. Check the exact stock before mainnet.
 - A customer can still sell the private key of a whole wallet. No program can stop that.
 - The simulator has no real network, so nothing here covers congestion, priority fees or two people selling in the same block.
 
-## Your paper model
+## Against the paper estimate
 
-Right on 030 and 031, within 0.2 points everywhere. What it missed is completion: its 80% floor only holds while the curve is open. I also tried a patient shop that buys low and sells high over and over. In the five patterns I ran it made at most 6.6% at 1.25x, so repeating didn't beat the one-time 50% cheat. The floor caps the damage anyway: at 1.25x no customer can get back less than about 79.8% while the curve is open.
+The numbers in the Expected column were worked out on paper first. They were right on 030 and 031, within 0.2 points everywhere. What it missed is completion: its 80% floor only holds while the curve is open. I also tried a patient shop that buys low and sells high over and over. In the five patterns I ran it made at most 6.6% at 1.25x, so repeating didn't beat the one-time 50% cheat. The floor caps the damage anyway: at 1.25x no customer can get back less than about 79.8% while the curve is open.
 
 ## Rerun
 
     cd code && bash run.sh
 
-About 15 seconds after the first install. Needs node 20 or newer, python3 and clang. Since the pot tests were added it takes about 45 seconds. Expect one `BAD` line, which is the 033 failure above. Full output of my run is in `code/out/`.
+About 15 seconds after the first install. Needs node 20 or newer, python3 and clang. Since the pot tests were added it takes about 45 seconds. Expect one `BAD` line, which is the 033 failure above. A run writes its full output to `code/out/`, which isn't kept in the repo.
 
 - `code/programs/hook.c` the one-way hook
 - `code/programs/rewards.c` the rewards program
-- `code/programs/link.py` turns clang's output into a Solana program, because the normal Solana tools couldn't be downloaded here
+- `code/programs/link.py` turns clang's output into a Solana program, because the normal Solana tools couldn't be downloaded where this was built
 - `code/t028.mjs` to `t033.mjs`, `extras.mjs` the tests
 
 ## Spike 034: a stock built like the real ones (added Dec 27, 2026)
@@ -242,7 +242,7 @@ Tests: `code/t038.mjs` and `code/t038b.mjs`, both in `run.sh`. Clean rerun of ev
 | Refund | 559 | about 3k | 2 |
 | 0 day checkout, same as 038 | 725, still needs the lookup table | 77k to 101k | 4 |
 
-Both guesses were right. The checkout fits without the table. The shop's lasting cost for a new customer with a bonus drops from about 0.0033 to 0.0007 SOL, when the customer opens their own accounts. It lends another 0.0014 SOL until the claim or refund. The customer then pays about 0.0026 SOL to claim. If the shop delivers the coin instead, the shop pays that part.
+Both things expected of this design held. The checkout fits without the table. The shop's lasting cost for a new customer with a bonus drops from about 0.0033 to 0.0007 SOL, when the customer opens their own accounts. It lends another 0.0014 SOL until the claim or refund. The customer then pays about 0.0026 SOL to claim. If the shop delivers the coin instead, the shop pays that part.
 
 ### Attacks refused
 
@@ -403,7 +403,7 @@ Addresses
 
 ## The site on devnet (Dec 28, 2026)
 
-One guest wallet, run through the site in a phone sized browser. The site ran on a server in the build session and is not hosted yet.
+One guest wallet, run through the site in a phone sized browser. The site ran on a local server, before it was hosted. It's live now at https://gular-hq.vercel.app.
 
 - Bought with the lesson bonus: https://explorer.solana.com/tx/5iRkumHLW8KBrQg5kyi14esWnAYArdb4yyY5n3SuSNZ9TtXHMpUbPtV7QZjXekm8myCnF3kTZ3FkvwJqaWXLD6DL?cluster=devnet
 - Bought again at the holder price: https://explorer.solana.com/tx/3JFkrqsmEb8MUYvJzFLbQDcMMbZGYHCYY9qEDopWv7P9EjtEu2hGJDtZMxipEgYHXKxS4Vr9JNFAiq71QBdtvebd?cluster=devnet
