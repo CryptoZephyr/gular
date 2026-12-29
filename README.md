@@ -20,18 +20,47 @@ The tests run in a local simulator (LiteSVM), with fake balances. The two progra
 - [RESULTS.md](RESULTS.md) every result, what failed and what the build must do
 - [INVENT.md](INVENT.md) what Meteora Invent can and can't do for the launch
 
-## Rerun the tests
+## Tests
 
-You need Node 20 or newer, Python 3 and clang.
+Every spike runs in the local simulator with fake balances. Nothing touches devnet or mainnet. You need Node 20 or newer, Python 3 and clang. To run them all:
 
     cd code
     bash run.sh
 
-The first run installs the test packages from `package-lock.json`, makes a throwaway lesson key and compiles the programs with it. After that it takes about 45 seconds. Compiled programs go to `code/build/` and full test output goes to `code/out/`. Neither is in the repo, so clang is needed on a fresh copy.
+The first run installs the test packages from `package-lock.json` and makes a throwaway lesson key, and each run compiles the programs with that key. Compiled programs go to `code/build/` and full output goes to `code/out/`. Neither is in the repo, so clang is needed on a fresh copy. The last line counts what passed and what failed.
 
-Expect one line that starts with `BAD`. It is test 033, which shows what goes wrong if the curve is ever allowed to complete. The fix for it is tested in the same file.
+### What each spike proves
 
-Two tests are not part of `run.sh`:
+Spikes 028 to 034 use the first rewards program, `rewards.c`, which has no safety pot. From 035 on they use `rewards_pot.c`, the one the site runs on. 029 runs against both. A file ending in `b` is the random or cheating-shop half of the same spike.
+
+| Spike | What it proves |
+|---|---|
+| 028 | A shop can put stock into a one-way curve so the coin goes straight to the customer, and the customer can swap it back. It fits Solana's limits on call depth and compute |
+| 029 | Outsiders can't buy the coin and customers can't send it to anyone. Fake accounts, fake signers and rewrites of the rule are refused, and customers can still sell afterwards |
+| 030 | How much a shop gains by rewarding itself when there's no safety pot. At a 1.25x ramp it's 2.4% to 10.5% of customer rewards, which is why the pot exists |
+| 031 | What the last customer gets if everyone leaves and there's no pot. About 80% at 1.25x and 50% at 2x, with no sale stuck |
+| 032 | Once their upgrade keys are thrown away, neither program can be upgraded or closed, and rewards and sales still work. The devnet programs still have their keys |
+| 033 | What breaks if the curve is allowed to complete, and the curve shape that stops it. Has the one expected failure, explained below |
+| 034 | A stock built like real tokenized stocks works with the coin after launch, through a split. If the issuer pauses it, nobody can swap back until it's unpaused. Opening a curve on such a stock isn't tested |
+| 035 | With the safety pot, every customer gets back at least the stock put in for them, in whatever order people leave |
+| 036, 036b | Fake records, fake pots and a shop taking more than the spare are refused. A cheating shop never profits |
+| 037 | The pot's promise holds through a dividend, splits and a paused stock |
+| 038, 038b | At checkout the payment, reward and lesson bonus land in one transaction or not at all. A shop buying from itself for bonuses loses money. It also records the gap that a refund leaves open |
+| 039, 039b | The refund rule closes that gap. The reward waits until the return window ends, and the shop gets the stock back only by paying the customer back |
+| 040, 040b | Only real holders get the holder price, and random shops with perks never leave the pot short |
+| 041 | A checkout only the buyer signs, which buys the stock through a pool in the same transaction. It's a local test and isn't live. The deployed program and the site don't have it |
+
+`extras.mjs` also runs. It tries a patient cheating shop and checks which kinds of stock token Meteora accepts.
+
+### The one expected failure
+
+A full run ends with one failed check, a single line starting with `BAD`, in spike 033:
+
+    BAD  033 1.25x, everyone leaves after migration, worst order
+
+The first half of 033 lets the curve complete on purpose. Meteora then removes our hook, so the coin can be bought and sent freely, and the liquidity moves to a DAMM v2 pool. If everyone leaves after that, the last one out gets 22.5% back, under the 75% the check asks for. It stays as a failure to show why the curve must never complete. The second half of 033 tests the fix, a long flat stretch after the ramp so the curve can't realistically fill. That part passes, and the site launches coins with that shape.
+
+### Two tests outside `run.sh`
 
 - `node tdeploy.mjs` checks that Solana's real program loader accepts our compiled files. Run `bash run.sh` first.
 - `INVENT_DIR=<your clone of MeteoraAg/meteora-invent> node tinvent.mjs` runs Invent's own launch code against our hook.
