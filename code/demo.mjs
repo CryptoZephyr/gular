@@ -1,4 +1,4 @@
-// Sets up the two demo shops the site sells from, on the programs devnet.mjs deployed.
+// Sets up the demo shops the site sells from, on the programs devnet.mjs deployed.
 //   node demo.mjs           devnet
 //   node demo.mjs --local   the same steps on the local simulator (run devnet.mjs's programs there first, see app/test)
 // Safe to run again: anything that already exists is left alone. Writes app/config/devnet.json (public addresses)
@@ -13,7 +13,7 @@ const {Keypair,PublicKey,SystemProgram,TransactionMessage,VersionedTransaction,C
 const D=1_000000n;
 const CURVE_STOCK=5n*D;   // stock that walks the price from 1 to 1.25. Small on purpose, so one sale visibly moves it
 const RATE=200n, BONUS=500n, MAX_BONUS=50_000n, BONUSES=500n, LEVEL=10_000n, OFF=500n;
-const SHOP_SOL=300_000_000, FAUCET_SOL=500_000_000, SHOP_STOCK=200n*D, FAUCET_STOCK=10n*D;
+const SHOP_SOL=100_000_000 /* a shop pays about 0.0017 for each new customer */, FAUCET_SOL=500_000_000, SHOP_STOCK=200n*D, FAUCET_STOCK=10n*D;
 const APP=path.join(DIR,'..','app');
 export const SHOPS=JSON.parse(readFileSync(path.join(APP,'config','shops.json'),'utf8'));
 

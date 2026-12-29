@@ -32,7 +32,7 @@ export default function Lesson(){
       <label className="slide">Slide to put stock in
         <input type="range" min="0" max={full*1.4} step={full/200} value={at} onChange={e=>setAt(+e.target.value)}/></label>
       <p className="reading" role="status"><b>{stock(+at.toFixed(2))}</b> test stock in, one coin costs <b>{dollars(priceAt(at,full))}</b></p>
-      <p className="fine">Test prices. The small dots are the two demo shops right now, read from devnet. Near $125 the line turns almost flat, so the curve never fills and the coin keeps its rule.</p>
+      <p className="fine">Test prices. The small dots are the demo shops right now, read from devnet. Near $125 the line turns almost flat, so the curve never fills and the coin keeps its rule.</p>
       <details><summary>See it as a table</summary>
         <table><thead><tr><th>Stock in the curve</th><th>Price of a coin</th></tr></thead>
           <tbody>{[0,0.25,0.5,0.75,1,1.4].map(f=><tr key={f}><td>{stock(f*full)}</td><td>{dollars(priceAt(f*full,full))}</td></tr>)}</tbody></table>

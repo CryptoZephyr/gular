@@ -52,7 +52,7 @@ function Coin({coin:c}){
       </ul>:<p className="muted">The shop hasn't set what a purchase earns yet.</p>}
       <p className="fine">One coin is priced at {dollars(c.price)}. Test prices.</p>
       <p className="links">
-        {c.demo?<Link href={`/shop#${c.demo}`}>Earn it at the demo shop</Link>:<span className="muted">This shop signs its own sales, so you can't earn it here.</span>}
+        {c.demo?<Link href={`/shop#${c.demo}`}>Earn it at the demo shop</Link>:<span className="muted">Test launch. No shop on this site sells it.</span>}
         <a href={address(c.mint)} target="_blank" rel="noreferrer">See it on devnet</a>
       </p>
     </article>

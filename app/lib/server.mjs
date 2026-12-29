@@ -6,7 +6,8 @@ import deployed from '../config/devnet.json';
 import SHOPS from '../config/shops.json';
 
 // local testing points the site at the simulator's addresses
-const cfg=process.env.GULAR_CONFIG?JSON.parse(process.env.GULAR_CONFIG):deployed;
+const chain=process.env.GULAR_CONFIG?JSON.parse(process.env.GULAR_CONFIG):deployed;
+const cfg={...chain,shops:Object.fromEntries(Object.entries(chain.shops).filter(([id])=>SHOPS[id]))};
 const DEVNET_GENESIS='EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 const conn=new Connection(process.env.RPC_URL||'https://api.devnet.solana.com','confirmed');
 export const G=gular(conn,cfg,process.env);

@@ -12,7 +12,7 @@ export default function Shop(){
   return (<>
     <section className="hero">
       <h1>Buy something, earn the coin.</h1>
-      <p>Two demo shops that launched on Gular. Every purchase puts test stock into the shop's coin for you. You can't buy the coin, you earn it.</p>
+      <p>Demo shops that launched on Gular, each selling in its own way. Every purchase puts test stock into that shop's coin for you. You can't buy the coin, you earn it.</p>
     </section>
     {!funded&&<div className="card start">
       <h2>Try it, no wallet needed</h2>
@@ -20,7 +20,7 @@ export default function Shop(){
       <button className="btn" onClick={join} disabled={!!joining}>{joining||'Try it'}</button>
     </div>}
     {lessonOpen&&<Link href="/lesson" className="card nudge"><b>Get a first purchase bonus</b><span>Take the one minute lesson. It adds 5% in stock to your first purchase.</span></Link>}
-    {Object.entries(SHOPS).map(([id,shop])=><ShopCard key={id} id={id} shop={shop}/>)}
+    {Object.entries(SHOPS).filter(([id])=>!state||state.shops.some(s=>s.id===id)).map(([id,shop])=><ShopCard key={id} id={id} shop={shop}/>)}
   </>);
 }
 
@@ -31,7 +31,7 @@ function ShopCard({id,shop}){
   const bought=view?.mine?.bought||state?.waiting.some(w=>w.shop===id);
   const bonus=!!pass&&!bought&&!state?.me?.bonusUsed&&t?.bonusesLeft>0;
   const perk=!bonus&&!!view?.mine?.perk;
-  const pays=perk?price*(1-t.off):price;
+  const pays=perk?Math.round(price*(1-t.off)*100)/100:price;
   const reward=t?pays*t.rate:0, extra=bonus?Math.min(pays*t.bonusRate,t.maxBonus):0;
   const short=funded&&state.me.usdc<pays;
 
@@ -60,6 +60,7 @@ function ShopCard({id,shop}){
     <article className="card shop" id={id}>
       <header><h2>{shop.name}</h2><span className="tag">{shop.returnSeconds?'2 minute returns':'No returns'}</span></header>
       <p className="muted">{shop.blurb}</p>
+      <p className="why">{shop.why}</p>
       <div className="item">
         <div><b>{shop.item.name}</b><small>{perk?<><s>{price}</s> {pays} test USDC, holder price</>:<>{price} test USDC</>}</small></div>
       </div>

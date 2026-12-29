@@ -1,18 +1,38 @@
 {
-  "paper": {
-    "name": "Pixel Paper",
-    "blurb": "Wallpapers for your phone. No returns, so the coin arrives at once.",
-    "coinName": "Pixel Paper Coin",
-    "coinSymbol": "PAPER",
+  "charts": {
+    "name": "Wicklight Charts",
+    "blurb": "A charting app for traders, paid monthly. No refunds once a month starts, so the coin arrives at once.",
+    "why": "You pay every month, so the stock behind your coin keeps growing.",
+    "coinName": "Wicklight Coin",
+    "coinSymbol": "WICK",
     "returnSeconds": 0,
-    "item": { "name": "Night tide wallpaper pack", "price": 20 }
+    "item": { "name": "One month of charts", "price": 15 }
   },
   "brim": {
     "name": "Low Brim",
-    "blurb": "Caps. You have 2 minutes to return one, so the coin arrives after that.",
+    "blurb": "Hoodies and caps for crypto people. You have 2 minutes to return one, so the coin arrives after that.",
+    "why": "Clothes can be sent back, so this shows the coin waiting out the return window.",
     "coinName": "Low Brim Coin",
     "coinSymbol": "BRIM",
     "returnSeconds": 120,
-    "item": { "name": "Harbour cap", "price": 40 }
+    "item": { "name": "Harbour hoodie", "price": 45 }
+  },
+  "kettle": {
+    "name": "Slow Kettle",
+    "blurb": "Coffee beans roasted to order. No returns on food.",
+    "why": "People reorder coffee every few weeks, so the coin fills up bag by bag.",
+    "coinName": "Slow Kettle Coin",
+    "coinSymbol": "KETTLE",
+    "returnSeconds": 0,
+    "item": { "name": "Bag of house beans", "price": 18 }
+  },
+  "respawn": {
+    "name": "Respawn Counter",
+    "blurb": "Game credits in small top-ups. No returns.",
+    "why": "Small payments made often. Each one adds a little stock.",
+    "coinName": "Respawn Coin",
+    "coinSymbol": "SPAWN",
+    "returnSeconds": 0,
+    "item": { "name": "Credit top-up", "price": 10 }
   }
 }
