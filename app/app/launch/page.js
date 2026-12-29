@@ -53,7 +53,7 @@ export default function Launch(){
       </label>
       <Choice name="off" title="Price for holders" value={form.off} onChange={set('off')}/>
       {form.off!=='none'&&<Choice name="level" title="A holder has at least" value={form.level} onChange={set('level')}/>}
-      <p className="fine">Launching takes three transactions and about 0.022 devnet SOL. Gular's test launch fund covers it.</p>
+      <p className="fine">Launching takes three transactions and about 0.01 devnet SOL. Gular's test launch fund covers it.</p>
       <button className="btn" disabled={!funded||!!busy}>{busy||(funded?'Launch on devnet':'Press Try it first')}</button>
       {error&&<p className="note bad" role="alert">{error}</p>}
     </form>

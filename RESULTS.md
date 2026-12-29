@@ -410,3 +410,11 @@ One guest wallet, run through the site in a phone sized browser. The site ran on
 - Tried to buy the coin, refused with 8005: https://explorer.solana.com/tx/2r7AoG1vD9nia62dJcsBhAn6bHG5dBhFGoxYKfzAAUvRCXb5jJfXCqos4zhq9jt6AfZyPEsfPA6WAK6JhjsM9bqg?cluster=devnet
 - Bought at the shop with returns, coin held: https://explorer.solana.com/tx/4SHCkMHbxPoPWiozkuYYqZMgnNJf6CQKeDPqpr9xM6Sp24DdmnrVq3J3ckVxgdEUoagNqhQvhY1Vw8ynPxcopXzN?cluster=devnet
 - Swapped back: https://explorer.solana.com/tx/2Lh7dQbmEB5LFxDg5JgQ6wiFBrFQV9zJmJa5sdqiLgCDkZhitP6Uz6B5aB4HcSHQZRB3CHYboZb85xxEvfkWKgTa?cluster=devnet
+
+## A launch from the form, on devnet (Dec 29, 2026)
+
+Viltrum, launched through the site with a guest wallet. Coin: https://explorer.solana.com/address/54fF2MxSsny47nQmX7sEzycaz2Bpr2UnVJjWccPoC1P9?cluster=devnet
+
+- Curve: https://explorer.solana.com/tx/2rtghn3UhaADifxas5PpohGQtXgayw3EJ2Y7Vuj9K2PW1HMJBNhgVGQf8ybviCCGkyeHPhzYdXjSUf4ZBpBkb3pZ?cluster=devnet
+- Safety pot, coin and our rule: https://explorer.solana.com/tx/mooWz7xSFDVtmjHJHwik7drxfkM3WNViibbsKXUqPsM2pYvk9d8aFkhBYSFHkDQwYZbV6aLAfb6nBE7VFsxNPoF?cluster=devnet
+- What a purchase earns: https://explorer.solana.com/tx/5uhrrgw2tKrVAeGaamnZzNURSN8F6gX7xsoPMWUWLC4jLz7Fxka4y76FQiuHKGfTQe3bFL3SSAwrKmWP3N5Va1dx?cluster=devnet

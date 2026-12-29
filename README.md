@@ -55,7 +55,7 @@ Gular is a launchpad. The home page says so and shows the launch board, every co
 
 A wallet extension can't connect yet, and lessons 1 and 3 and the refund screen aren't built. A coin launched from the form gets no checkout on the site, because the shop has to sign each sale itself.
 
-A launch is three transactions. The server builds them, makes the two one-time keys and tops the launcher's wallet up to 0.03 devnet SOL from the test launch fund. It costs about 0.022. The browser wallet becomes the shop.
+A launch is three transactions. The server builds them, makes the two one-time keys and tops the launcher's wallet up to 0.03 devnet SOL from the test launch fund. On devnet it costs about 0.011. The browser wallet becomes the shop.
 
 The board only lists a coin if the chain shows the whole rule is on it: our hook on the coin, a rule that points at that coin's own curve and our gate, and a stock the site knows.
 
@@ -74,7 +74,7 @@ What the demo relies on:
 - The price of a shop's item comes from the server, but nothing checks that goods are ever delivered.
 - Guest and launch limits are kept in memory, and a host that restarts often forgets them. The real stop is that the test fund holds only so much.
 - Anyone can put a name on a coin, so a name on the board proves nothing about who launched it.
-- The launch has run on the local simulator only. The board has read devnet.
+- Lessons 1 and 3 and a checkout for launched coins are not built.
 - Swap back through the site. Selling straight on Meteora skips the safety pot.
 
 ## The lesson key
