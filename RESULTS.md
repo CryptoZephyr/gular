@@ -418,3 +418,11 @@ Viltrum, launched through the site with a guest wallet. Coin: https://explorer.s
 - Curve: https://explorer.solana.com/tx/2rtghn3UhaADifxas5PpohGQtXgayw3EJ2Y7Vuj9K2PW1HMJBNhgVGQf8ybviCCGkyeHPhzYdXjSUf4ZBpBkb3pZ?cluster=devnet
 - Safety pot, coin and our rule: https://explorer.solana.com/tx/mooWz7xSFDVtmjHJHwik7drxfkM3WNViibbsKXUqPsM2pYvk9d8aFkhBYSFHkDQwYZbV6aLAfb6nBE7VFsxNPoF?cluster=devnet
 - What a purchase earns: https://explorer.solana.com/tx/5uhrrgw2tKrVAeGaamnZzNURSN8F6gX7xsoPMWUWLC4jLz7Fxka4y76FQiuHKGfTQe3bFL3SSAwrKmWP3N5Va1dx?cluster=devnet
+
+## Three more demo shops on devnet (Dec 29, 2026)
+
+Set up with `node demo.mjs`. Low Brim keeps the coin it had. Coin launch with our rule, one link each:
+
+- Wicklight Charts: https://explorer.solana.com/tx/2Qi1zooq1fxVo3T2YMeDz2TDrewLprsrs2DbLXsZ77rYfqtyMs3VyCHbRsKS7G6hn2NMMweeLBWV8whLFMAmD9f6?cluster=devnet
+- Slow Kettle: https://explorer.solana.com/tx/2RGmCkV26M8oK3wHpLKMLAoQycWrJG4Kw5HVT6NWsBUG9WsZqm3jihqnD7tEPtprXqcEgRUD5e7BPeC2xJhRdQJG?cluster=devnet
+- Respawn Counter: https://explorer.solana.com/tx/4ogu5BMEEPB9wEmZnJP64bhaNK2HLAW73SkP9bitQMFKJMeknB1MpbTvHX8rsCz29CKAfH7HTUvGtC5BJi3tgeRX?cluster=devnet

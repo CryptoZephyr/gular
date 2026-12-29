@@ -14,12 +14,12 @@
   },
   "curveStock": 5000000,
   "shops": {
-    "paper": {
-      "shop": "HXCG5hYJ5bSm4oTZA9m1353awktGzji6GTRFuU3otEag",
-      "mint": "DQXRzN7yBHcBUYAQmB28Aih6eDdLJ39tDpbj4LXyPThw",
-      "config": "5zUWHtEeDhWsrxEebHKerHh9aCTRbQYjSeZax3bJ3v43",
-      "pool": "2c75M172Ex9Rw3L2Dy9CrKtGtAtnVkophdvXzsAFh826",
-      "table": "FRhTATPQcofpXkbbN5Q6mCQC4CwRzHbGzNX1PfWvsqL4",
+    "charts": {
+      "shop": "A8C8UrW2xX24Hfp3tifDakYD5mm9JAEMsowbawXiPyuK",
+      "mint": "G2mfegrG4xrkFnFXn14YzYSuaxGdKP7s7EHsq9NCUvXY",
+      "config": "Bg1L7QzJjggFsyp2vwLt8jVvkH3MCXuDm5QLUKj1J15v",
+      "pool": "5xeQwhM9G7eB7M4suPUTkrvLtamfKwyqaVi4K7qBhYqz",
+      "table": "6GGrHzs3U42Mn4RWiNSuk3yhN4o6TK9FxShjwsX6NCT3",
       "returnSeconds": 0
     },
     "brim": {
@@ -29,6 +29,22 @@
       "pool": "8TbdAKo1uhs4ekMbJmmLfEfBT89URo3Ey9APLqRtsw3Z",
       "table": "2eg787f15JmtWrJLfbE1ipEQMEDZPer66DKJwjg5LiUv",
       "returnSeconds": 120
+    },
+    "kettle": {
+      "shop": "F3QXBM3PJ2JBUFYRcgQUWNwfUmuM6CJZNwz7abMTjvCs",
+      "mint": "AmBL2gSg91CRVLNeboKwqrsJPEM3m2GMJEoxSN2ayE3v",
+      "config": "3dFe9ZJjthF29kmYGyJsi5mr9hZSRHKyUBbfUN2VEtoL",
+      "pool": "44NQysT9cbNe946dkE81ShUBLVRMtQmaxtF3fjVG94pT",
+      "table": "9Pp5nNWgHvqg69q31eyFmopitHbJtMwMQQh2EUUnAQb9",
+      "returnSeconds": 0
+    },
+    "respawn": {
+      "shop": "DGiUATMzWpkfSb8ZE8iw7e5mfUEmSpTQGRhD5NBFXyeQ",
+      "mint": "6u1yQvCMrQrpVet4xqwk3MH88ReHK8ZVN2R5pQqK4Gne",
+      "config": "2wc23U1s62x8sd3Ko8HLv2hcLFoGEq4oxX5oPUbTx7sX",
+      "pool": "6KoU5jgoJCW6CSJXZgct1rwVwvs1W26y8VjGRk3Hjeou",
+      "table": "4Anrq8ujiqQikgpYtBsZQKHs5NKeYeCAtC6D3g33dYFF",
+      "returnSeconds": 0
     }
   }
 }
