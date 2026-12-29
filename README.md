@@ -1,13 +1,112 @@
 # Gular
 
-Gular is a reward coin for shops on Solana. When a shop makes a sale, it puts a little tokenized stock into its own coin's Meteora curve, and the customer gets the coin. The customer can swap the coin back for stock, but nobody can buy it or send it to someone else.
+A launchpad on Solana where every coin is backed by stock. A shop launches its own coin on Meteora's Dynamic Bonding Curve, its customers earn the coin by buying something, and nobody can buy the coin itself.
 
-This repo starts with the tested contracts and the tests behind them.
+Try it at https://gular-hq.vercel.app. It runs on Solana devnet, so the money and the stock are test tokens with no real value. The contracts haven't been audited, and nothing is on mainnet.
 
-## Where it stands
+| Home | A refused buy | Swap back |
+|---|---|---|
+| ![Home page with the activity read from devnet](docs/screens/home.png) | ![The site refusing a direct buy of the coin](docs/screens/refused.png) | ![My coins, showing what a swap back pays](docs/screens/swap-back.png) |
+| Launch form | A purchase | The lesson |
+| ![Launch form with reward, return window and holder price](docs/screens/launch.png) | ![A paid purchase with the stock put in](docs/screens/paid.png) | ![A curve showing how stock sets the coin's price](docs/screens/lesson.png) |
 
-The tests run in a local simulator (LiteSVM), with fake balances. The two programs are also on Solana devnet, where the seven proofs passed on Dec 27, 2026. The links are at the end of [RESULTS.md](RESULTS.md). Nothing is on mainnet. The contracts are small C test programs and have not been audited.
+## How it works
 
+```mermaid
+flowchart LR
+    C([Customer]) -- pays test USDC --> S([Shop])
+    S -- puts stock in --> K[("The coin's Meteora<br/>bonding curve")]
+    K -- coin --> C
+    C -- swaps the coin back --> K
+    K -- stock --> C
+    P[("Shop's safety pot")] -. tops up to the stock put in .-> C
+    O([Anyone else]) -- tries to buy --> H{Gular's transfer hook}
+    H -- refused --> O
+```
+
+1. A shop launches a coin and picks what a purchase earns, how long returns are allowed and what holders get off.
+2. A customer buys something. In one transaction the payment goes to the shop, and the shop puts stock into the coin's curve for that customer. With no returns the coin arrives at once. With a return window it arrives when the window ends, and a refund inside the window takes the stock back along with it.
+3. The curve sets the coin's price from the stock inside it.
+4. The customer swaps the coin back for stock whenever they like. If the price has dropped, the safety pot makes up the difference, so they get at least the stock put in for them.
+
+The coin carries Gular's transfer hook, a small program Token-2022 runs on every move of the coin. It lets the coin move only as a reward or a swap back, so it can't be bought on its own or sent to someone else. A normal Meteora curve drops the hook when it fills. Gular's curve ends in a very long flat stretch, so in practice it never fills.
+
+## User guide
+
+No wallet to install and no real money.
+
+As a customer:
+
+1. Open https://gular-hq.vercel.app and press Try it. The browser makes a test wallet and the site sends it a little devnet SOL, test USDC and test stock.
+2. Optional. Open Lesson, read why the price moves and answer two questions. Your first purchase then gets 5% more in stock.
+3. Open Shop and buy something at one of the four demo shops.
+4. Press "Can I just buy the coin?" under a shop. The transaction is sent and refused on devnet, and the site links to it.
+5. Open My coins and press Swap back for stock. You see what you'll get before you confirm.
+6. To see a return window, buy the hoodie at Low Brim. The coin waits 2 minutes and then arrives.
+
+As a shop, open Launch, name the coin, choose what a purchase earns, the return window and the holder price, and press Launch on devnet. The coin appears on the launch board on Home. It doesn't get a checkout on the site yet, so only the four demo shops can sell.
+
+The demo shops are Wicklight Charts, Low Brim, Slow Kettle and Respawn Counter. All four names are made up. Their items and prices are in `app/config/shops.json`.
+
+## On devnet
+
+### Addresses
+
+| What | Address |
+|---|---|
+| Transfer hook program | [`Bfn7uwcGvrwqzhn2s3ATYoUM4CK6i2jBQmphkNh2Hb4B`](https://explorer.solana.com/address/Bfn7uwcGvrwqzhn2s3ATYoUM4CK6i2jBQmphkNh2Hb4B?cluster=devnet) |
+| Rewards program | [`GMkfsbMBJtWTnGR4wJoEbJ7PYnBG6Fsf1kxpkeSQLusM`](https://explorer.solana.com/address/GMkfsbMBJtWTnGR4wJoEbJ7PYnBG6Fsf1kxpkeSQLusM?cluster=devnet) |
+| Test stock | [`Ft37ahat1cR4b2VFyX3ebGaEfb6VxAskpWeHpYjtnuDZ`](https://explorer.solana.com/address/Ft37ahat1cR4b2VFyX3ebGaEfb6VxAskpWeHpYjtnuDZ?cluster=devnet) |
+| Test USDC | [`GKwtB1K3PzhTGVXxHjMnF6TvDFw34syLfqdgZm6VhPfD`](https://explorer.solana.com/address/GKwtB1K3PzhTGVXxHjMnF6TvDFw34syLfqdgZm6VhPfD?cluster=devnet) |
+
+| Demo shop | Coin | Curve pool |
+|---|---|---|
+| Wicklight Charts | [`G2mfegrG4xrkFnFXn14YzYSuaxGdKP7s7EHsq9NCUvXY`](https://explorer.solana.com/address/G2mfegrG4xrkFnFXn14YzYSuaxGdKP7s7EHsq9NCUvXY?cluster=devnet) | [`5xeQwhM9G7eB7M4suPUTkrvLtamfKwyqaVi4K7qBhYqz`](https://explorer.solana.com/address/5xeQwhM9G7eB7M4suPUTkrvLtamfKwyqaVi4K7qBhYqz?cluster=devnet) |
+| Low Brim | [`GtbwV1zJxgRFeFyWG5HsLWue5oyo8znxa8CfoACPNTLe`](https://explorer.solana.com/address/GtbwV1zJxgRFeFyWG5HsLWue5oyo8znxa8CfoACPNTLe?cluster=devnet) | [`8TbdAKo1uhs4ekMbJmmLfEfBT89URo3Ey9APLqRtsw3Z`](https://explorer.solana.com/address/8TbdAKo1uhs4ekMbJmmLfEfBT89URo3Ey9APLqRtsw3Z?cluster=devnet) |
+| Slow Kettle | [`AmBL2gSg91CRVLNeboKwqrsJPEM3m2GMJEoxSN2ayE3v`](https://explorer.solana.com/address/AmBL2gSg91CRVLNeboKwqrsJPEM3m2GMJEoxSN2ayE3v?cluster=devnet) | [`44NQysT9cbNe946dkE81ShUBLVRMtQmaxtF3fjVG94pT`](https://explorer.solana.com/address/44NQysT9cbNe946dkE81ShUBLVRMtQmaxtF3fjVG94pT?cluster=devnet) |
+| Respawn Counter | [`6u1yQvCMrQrpVet4xqwk3MH88ReHK8ZVN2R5pQqK4Gne`](https://explorer.solana.com/address/6u1yQvCMrQrpVet4xqwk3MH88ReHK8ZVN2R5pQqK4Gne?cluster=devnet) | [`6KoU5jgoJCW6CSJXZgct1rwVwvs1W26y8VjGRk3Hjeou`](https://explorer.solana.com/address/6KoU5jgoJCW6CSJXZgct1rwVwvs1W26y8VjGRk3Hjeou?cluster=devnet) |
+
+### The seven proofs
+
+Run from `code/devnet.mjs` on Dec 27, 2026. They used the first demo coin and its own test USDC, listed at the end of [RESULTS.md](RESULTS.md).
+
+| What it shows | Transactions |
+|---|---|
+| Both programs deploy | [hook](https://explorer.solana.com/tx/4hNj9r7sDKR9zB7rsXcKdLiZ4MfyQrbtvmnkFt6wMoeLg8LpX8BbNTp1ZBVQR9rUXBBrpANKr6cGwMGbMPeRNR2D?cluster=devnet), [rewards](https://explorer.solana.com/tx/2ZNLVvxY91KCCNXSnArV5vJUDHZ7m129YzpVUfRWxPSufnqvxCggH85AmLZkDPee8EBpw14mHvVWptL4pxkmnsAM?cluster=devnet) |
+| A coin launches with the one-way rule and a curve that never fills | [curve](https://explorer.solana.com/tx/3Z3AFU7WrreD7EYW3uNL3WNkmo3priWGu65wXJMfQSKAr2FXBjw9ipzms6rRvT4pB3VX7NnnNxbh2GaJY2GgvjUp?cluster=devnet), [pool and rule](https://explorer.solana.com/tx/3ZAPAqWZ656KR8nxJGJv5oq2v7h7fMFhPtqiutSVMjHRV3qafrL2nzc5ad4ty7HnUuJTEW1b2oyzVL7sQpiKoDvm?cluster=devnet) |
+| An outsider's buy is refused | [refused buy](https://explorer.solana.com/tx/41Rhkr5kAF3qxba5KKw1RHoydZEDSNShfWCu3AuijXtQ6nxm42n58yXN6fHteZWjYjaePXsWEACeraM2HurQ9oUV?cluster=devnet) |
+| Payment, reward and lesson bonus go through together | [checkout](https://explorer.solana.com/tx/5sRaNVdPP3ZytWLJM6JLd7jEcmFZfZ9195yekApTxYWyauF6GYa1Skrhj4dXMcWjoqK3irQ2rnQnZnqwNkC3FuB9?cluster=devnet) |
+| A refund returns the money and the stock together | [purchase](https://explorer.solana.com/tx/24iJiUUkTb5vei1Zfb2hH4KJjH52BR9mgo2XBoo4u9o8Aiyq3ZpvZX9uPbfJSPUoLQSXKZpKX8VcanShKKVEsca4?cluster=devnet), [refund](https://explorer.solana.com/tx/3pt3QQ6HJfDKXSzdv9Ce2MSEeCpofwNXuQDt7cpHN2aLMD7EnaVNeEXsn8AT3q4TSJApXzABAdKVDfRftM5vR7hQ?cluster=devnet) |
+| A holder pays $95 for a $100 item | [checkout](https://explorer.solana.com/tx/23o816BJKKaiCcVFGayCckuGnEfug5GBUtSFRFaX11F561F6RJbtmRuC71iv2DApJYkDGoo8n3Zao6W6e6ASaZVY?cluster=devnet) |
+| Swap back pays at least the stock put in | [swap back](https://explorer.solana.com/tx/5ykeFHKoDM9T9Xrh7ri4t1PgCFKNdEqieAHDsQgU927FgUKJrTD65jsrtZUBBRbbmoPPLGDgfZxVaWWMtAd7U95o?cluster=devnet) |
+
+### From the live site
+
+One guest wallet on Dec 29, 2026, the same run that's in the screenshots.
+
+- [A $15 purchase at Wicklight Charts](https://explorer.solana.com/tx/21BQALD96ZNrPEX3EafQCjn4rkK2ik7oapR7YRWR1A3qWZvB4oEqAPVm4NyhioZ2aX5EPDHnVzZsX5pKnMAvTE8b?cluster=devnet)
+- [A direct buy of the coin, refused with error 8005](https://explorer.solana.com/tx/29VENi435QXi5vg4DMWZnv8esibwyDL1obR6Cyhe7AuuTWV2MG4iTtdUucnC5QM3QLiAWa5CyDMqaQe5SjsszFu8?cluster=devnet)
+- [The swap back](https://explorer.solana.com/tx/4hFH4FepkfTTqaLD6qUj8uiqpeiFvhHZaYcuKWvQge7yFwyyHMj2vHJRKSq5YBcvzuvMpKtmY3Uyad9W5zW48HKH?cluster=devnet)
+
+## Limits
+
+- The curve never graduates, on purpose. If it did, the hook would come off and the coin could be bought and sent freely.
+- Swap back through the site. Selling straight on Meteora skips the safety pot.
+- The promise is in stock. If the stock loses value, so does what you hold.
+- The stock's issuer can pause its token, and then nobody can swap back until it's unpaused. Real stock token issuers can also take tokens back.
+- The stock here is a stand-in token. Real stock tokens aren't on devnet.
+- Gular's server decides who finished a lesson, and anyone who reads the code can answer the questions.
+- A shop's prices come from the server, and nothing checks that goods are ever delivered.
+- Both programs can still be upgraded by whoever holds the devnet wallet, so the rule isn't locked yet.
+- Meteora has code, not released when it was checked, that would let its operators remove a coin's hook. Once that ships, the one-way rule also depends on trusting Meteora.
+- A coin launched from the form has no checkout on the site, because the shop has to sign each sale itself.
+- A wallet extension can't connect yet. Lessons 1 and 3 and a refund button aren't built. The refund rule is in the program and tested.
+- Anyone can put a name on a coin, so a name on the launch board proves nothing about who launched it.
+- Guest and launch limits are kept in memory, and a host that restarts often forgets them. The real stop is that the test fund holds only so much.
+
+## What's in the repo
+
+- `app/` the site (Next.js). [app/DESIGN.md](app/DESIGN.md) is its design system
 - `code/programs/hook.c` the one-way rule for the coin
 - `code/programs/rewards_pot.c` rewards, safety pot, lesson bonus, refunds and holder perks. This is the main one
 - `code/programs/rewards.c` the first rewards program, kept because the early tests use it
@@ -15,10 +114,11 @@ The tests run in a local simulator (LiteSVM), with fake balances. The two progra
 - `code/t*.mjs` and `code/extras.mjs` the tests
 - `code/devnet.mjs` deploys to devnet and runs the seven proofs. `code/devnet-local.mjs` lets it rehearse on the simulator
 - `code/demo.mjs` sets up the demo shops on devnet
-- `app/` the site (Next.js). [app/DESIGN.md](app/DESIGN.md) is its design system
 - `inputs/` Meteora's programs, which the tests load
 - [RESULTS.md](RESULTS.md) every result, what failed and what the build must do
 - [INVENT.md](INVENT.md) what Meteora Invent can and can't do for the launch
+
+The contracts are small C programs. They passed their tests as written, so they weren't rewritten in Rust for this build.
 
 ## Tests
 
@@ -78,19 +178,7 @@ If there's no wallet at `~/.config/gular-devnet/wallet.json`, the first devnet r
 
 Keep that wallet file and never share it, because the programs' upgrade key and the lesson key are both worked out from it. If a run stops halfway, run it again and it picks up where it stopped. `--new-coin` launches another coin on the same programs. `RPC_URL` sets another devnet node and `GULAR_KEYS` another wallet folder. The links are saved to `code/out/proofs-devnet.md`.
 
-## The site
-
-Gular is a launchpad. The home page says so and shows the launch board, every coin on the program and the stock behind it, read from Solana. Launch is a form where a shop picks the stock, names its coin and sets the reward, return window and holder price. Shop is the demo shops, where you pay test USDC and get the coin. My coins is where a waiting coin arrives and you swap back for stock. Lesson is one minute on why the price moved, and it unlocks the first purchase bonus. "Try it" makes a wallet in the browser and gives it a little devnet SOL, test USDC and test stock.
-
-Home also shows the activity so far: test volume, purchases, wallets given test money, stock the shops put in and the newest actions, all read from devnet, our own testing included. The public devnet node reads history slowly, so the server takes what happened before from `app/config/activity.json` and reads only what is newer. Run `node scripts/activity.mjs` in `app/` now and then to bring that file up to date. `RPC_URL` points the site at a faster devnet node.
-
-A wallet extension can't connect yet, and lessons 1 and 3 and the refund screen aren't built. A coin launched from the form gets no checkout on the site, because the shop has to sign each sale itself.
-
-A launch is three transactions. The server builds them, makes the two one-time keys and tops the launcher's wallet up to 0.03 devnet SOL from the test launch fund. On devnet it costs about 0.011. The browser wallet becomes the shop.
-
-The board only lists a coin if the chain shows the whole rule is on it: our hook on the coin, a rule that points at that coin's own curve and our gate, and a stock the site knows.
-
-The demo shops are a charting app, a merch store with returns, a coffee roaster and a game top-up counter. All four names are made up. Their names, items and prices are in `app/config/shops.json`, and their addresses are in `app/config/devnet.json`.
+## Run the site
 
     cd code && npm ci && node demo.mjs     # needs the devnet wallet. Writes app/.env.local
     cd ../app && npm ci && npm run build && npm start
@@ -99,14 +187,11 @@ The demo shops are a charting app, a merch store with returns, a coffee roaster 
 
 `node test/flow.mjs` in `app/` runs the whole path on the local simulator with the same server code, launch and board included, and checks that the site's instructions match the tested ones. `node test/local-site.mjs` after a build serves the whole site against the simulator, so you can click through it without devnet.
 
-What the demo relies on:
+A launch is three transactions. The server builds them, makes the two one-time keys and tops the launcher's wallet up to 0.03 devnet SOL from the test launch fund. On devnet it costs about 0.011. The browser wallet becomes the shop.
 
-- Gular's server decides who finished a lesson, and anyone who reads the code can answer the questions.
-- The price of a shop's item comes from the server, but nothing checks that goods are ever delivered.
-- Guest and launch limits are kept in memory, and a host that restarts often forgets them. The real stop is that the test fund holds only so much.
-- Anyone can put a name on a coin, so a name on the board proves nothing about who launched it.
-- Lessons 1 and 3 and a checkout for launched coins are not built.
-- Swap back through the site. Selling straight on Meteora skips the safety pot.
+The board only lists a coin if the chain shows the whole rule is on it: our hook on the coin, a rule that points at that coin's own curve and our gate, and a stock the site knows.
+
+Home also shows the activity so far: test volume, purchases, wallets given test money, stock the shops put in and the newest actions, all read from devnet, our own testing included. The public devnet node reads history slowly, so the server takes what happened before from `app/config/activity.json` and reads only what is newer. Run `node scripts/activity.mjs` in `app/` now and then to bring that file up to date. `RPC_URL` points the site at a faster devnet node.
 
 ## The lesson key
 
