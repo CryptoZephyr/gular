@@ -53,6 +53,10 @@ Bricolage Grotesque for headings and numbers, Figtree for text. Both OFL, served
 
 Phone first, one column, 640 px at most. 16 px side margin and an 8 px grid. Cards are Foam with a 16 px radius and no shadow. Controls are 48 px tall with a 12 px radius.
 
+## Footer
+
+The one big moment on a page. A full width Deep panel with the pouch mark, "Earn it. You can't buy it.", the two ways in, links to every page, the test money notice and the name set as wide as the screen. It is the same on every page, except that a button never points at the page you are on.
+
 ## Rules
 
 - One primary button per card.
