@@ -426,3 +426,19 @@ Set up with `node demo.mjs`. Low Brim keeps the coin it had. Coin launch with ou
 - Wicklight Charts: https://explorer.solana.com/tx/2Qi1zooq1fxVo3T2YMeDz2TDrewLprsrs2DbLXsZ77rYfqtyMs3VyCHbRsKS7G6hn2NMMweeLBWV8whLFMAmD9f6?cluster=devnet
 - Slow Kettle: https://explorer.solana.com/tx/2RGmCkV26M8oK3wHpLKMLAoQycWrJG4Kw5HVT6NWsBUG9WsZqm3jihqnD7tEPtprXqcEgRUD5e7BPeC2xJhRdQJG?cluster=devnet
 - Respawn Counter: https://explorer.solana.com/tx/4ogu5BMEEPB9wEmZnJP64bhaNK2HLAW73SkP9bitQMFKJMeknB1MpbTvHX8rsCz29CKAfH7HTUvGtC5BJi3tgeRX?cluster=devnet
+
+## Experiment: a checkout the buyer signs alone (Dec 29, 2026)
+
+Local simulator only. Nothing was deployed, and the normal build of `rewards_pot.c` is byte for byte what it was before.
+
+The experiment is behind `-DPOOL_CHECKOUT` (`build/gular_rewards_checkout.so`). The shop names a Meteora DAMM v2 pool of stock and payment token once. After that a purchase needs only the buyer: 97.6% goes to the shop, 2.4% buys stock through that pool into the safety pot, and the usual claim delivers the coin in the same transaction. Run `code/t041.mjs`. It passes 28 checks, and the 218 earlier checks in t029 (pot) and t035 to t040b pass on both builds.
+
+- One purchase: 635 bytes, 35 accounts, about 95,000 compute units, 4 of 5 calls deep. It needs a lookup table.
+- A failed step (too little stock, delivery refused, wrong pool, not enough money, no signature) leaves every balance and record as it was.
+- Shop paying itself $1,000 and selling everything back: down $4.18. With 10, 30 or 60 customers buying after it: down $2.10, $0.68 and $0.64. Customers still got at least what was put in.
+- 30 buyers all swapping back, in either order: nobody got less than what was put in.
+- Return inside the window: the buyer gets every dollar back. The shop gets test stock back, not cash, and has to bring the 2.4% itself.
+- Pushing a $100,000 pool from $100 to $6.30 before buying: 2.4 times the stock with the cap, 16 times without it. Doing it cost about $1,078. Only the shop's chosen pool is accepted.
+- The app would have to send a minimum stock amount with every purchase. Without one, a price jump cut a buyer's reward by about 30%.
+
+Not tested: the lesson bonus and holder price on this path (not built), devnet, the app, and buyers at the same moment. The live rewards program has 55,128 bytes of room and this build is 61,584, so deploying it means extending the program first.

@@ -48,6 +48,44 @@ INL u64 perk(Acc*g,Acc*t,Acc*rec,Acc*coin,Acc*cu,u8*pid,u64*price){ u64 rem;
   *price-=muldiv(*price,U(t->data+144),10000,&rem); return 0; }
 // empty the record before giving the rent back, so sending SOL to it in the same transaction can't bring it back to life
 INL void closepend(Acc*p,Acc*to){ for(int i=0;i<PEND_LEN/8;i++) U(p->data+8*i)=0; *to->lamports+=*p->lamports; *p->lamports=0; }
+#ifdef POOL_CHECKOUT
+// EXPERIMENT, not deployed. One purchase signed only by the buyer: most of the payment goes to the shop, a slice buys stock
+// through the shop's chosen Meteora DAMM v2 pool, and the stock is set aside as a waiting reward that the usual claim delivers.
+// terms when a pool is set: unused(32) = the pool, rate = slice per 1,000,000 of the payment, max_bonus = most stock a
+// reward may get per 1,000,000 of slice (so a pool pushed off its price can't hand out cheap stock)
+#define ISDAMM(a) KEYIS(a,0x9c157a6535212d09ULL,0x8edb706ab6d4872bULL,0x20af6af79f385297ULL,0xed5af9383a06ed6cULL)
+#define HASPOOL(t) (U((t)->data+64)|U((t)->data+72)|U((t)->data+80)|U((t)->data+88))
+// 0 gate 1 shop 2 terms 3 waiting reward 4 customer(s) 5 customer's payment account 6 shop's payment account 7 payment mint 8 its program
+// 9 pot 10 stock mint 11 its program 12 system 13 curve pool, then the stock pool's: 14 program 15 authority 16 pool 17 vault A 18 vault B 19 event authority
+// | tag, price, min_stock, window, id, rent, 1 if the payment token is the pool's token A
+NOINL u64 open_checkout(Acc*a,u64 n,u8*d,u64 l,u8*pid){
+  if(n!=20||l<56) FAIL(7103); Acc*g=&a[0],*t=&a[2],*p=&a[3],*cu=&a[4],*from=&a[5],*to=&a[6],*pot=&a[9];
+  u64 price=U(d+8),rem; if(!cu->signer) FAIL(7035);
+  if(!KEYEQ(t->owner,pid)||t->len!=TERMS_LEN||!KEYEQ(t->data,g->data+32)) FAIL(7030);
+  if(!HASPOOL(t)||!KEYEQ(a[16].key,t->data+64)||!ISDAMM(a[14].key)||!ISDAMM(a[16].owner)) FAIL(7054);   // only the pool the shop chose
+  if(U(t->data+128)!=U(d+24)) FAIL(7041);
+  if(!KEYEQ(to->key,t->data+32)) FAIL(7034); if(KEYEQ(from->key,to->key)) FAIL(7037); if(!KEYEQ(a[7].key,to->data)) FAIL(7015);
+  if(!KEYEQ(pot->key,G_POT(g))) FAIL(7007); if(!KEYEQ(a[13].key,g->data+64)) FAIL(7004); if(!KEYEQ(a[10].key,pot->data)) FAIL(7015);
+  u64 slice=muldiv(price,U(t->data+96),1000000ULL,&rem); if(!slice||slice>=price) FAIL(7055);
+  // buy stock with the slice. It lands straight in the pot, and only what really arrives counts
+  u64 q0=AMT(pot); u64 aisp=U(d+48);
+  { Meta m[14]; Info inf[14]; Acc*mA=aisp?&a[7]:&a[10],*mB=aisp?&a[10]:&a[7],*pA=aisp?&a[8]:&a[11],*pB=aisp?&a[11]:&a[8];
+    Acc*v[14]={&a[15],&a[16],from,pot,&a[17],&a[18],mA,mB,cu,pA,pB,&a[14],&a[19],&a[14]};
+    for(int i=0;i<14;i++){ m[i].key=(u64)v[i]->key; m[i].writable=i>=1&&i<=5; m[i].signer=i==8; info(&inf[i],v[i]); }
+    u64 w[3]; w[0]=0xc88775e1919ec6f8ULL; w[1]=slice; w[2]=0;
+    Ix ix; ix.program=(u64)a[14].key; ix.metas=(u64)m; ix.nmetas=14; ix.data=(u64)w; ix.len=24; u64 r=sol_invoke_signed_c(&ix,inf,14,(Seed*)0,0); if(r) return r; }
+  u64 got=AMT(pot)-q0; if(got<=4) FAIL(7017);
+  // reward plus the most the pot could need for it, out of the stock that arrived
+  u64 amt=muldiv(got-4,1ULL<<30,(1ULL<<30)+G_EXTRA(g),&rem),extra=got-amt;
+  u64 cap=muldiv(slice,U(t->data+112),1000000ULL,&rem); if(amt>cap){ amt=cap; extra=muldiv(amt,G_EXTRA(g),1ULL<<30,&rem)+4; }   // the rest stays in the pot as spare
+  if(!amt||amt<U(d+16)) FAIL(7017);
+  u64 r=create_pda_id(cu,p,&a[12],pid,0x646e6570ULL,4,cu->key,U(d+32),8,PEND_LEN,U(d+40)); if(r) return r;
+  u64 p0=AMT(to); r=pay(&a[8],from,&a[7],to,cu,price-slice,(Seed*)0,0); if(r) return r; if(AMT(to)-p0!=price-slice) FAIL(7037);
+  G_WAIT(g)+=amt+extra; if(U(a[13].data+240)+G_WAIT(g)>=G_LIMIT(g)) FAIL(7018);
+  u8*w=p->data; cpy32(w,cu->key); cpy32(w+32,g->data+32); cpy32(w+64,a[7].key); U(w+96)=price; U(w+104)=amt; U(w+112)=extra; U(w+120)=now()+U(t->data+128); U(w+136)=U(d+32);
+  U(w+144)=1; return 0;    // 1: the buyer paid this record's rent and gets it back
+}
+#endif
 u64 entrypoint(u8*in){
   Acc a[33]; u8*d,*pid; u64 l; u64 r=parse(in,a,33,&d,&l,&pid); if(r) FAIL(7100);
   u64 n=U(in); if(l<8) FAIL(7101); u64 tag=U(d); Acc*g=&a[0];
@@ -69,19 +107,32 @@ u64 entrypoint(u8*in){
   }
   if(!KEYEQ(g->owner,pid)||g->len!=GATE_LEN) FAIL(7001);
   if(G_OPEN(g)) FAIL(7006);
+#ifdef POOL_CHECKOUT
+  if(tag==10) return open_checkout(a,n,d,l,pid);
+#endif
   u64 t0=0x65746167ULL; u8 gb=(u8)G_BUMP(g); Seed gs[3],gss; gs[0].addr=(u64)&t0;gs[0].len=4;gs[1].addr=(u64)(g->data+32);gs[1].len=32;gs[2].addr=(u64)&gb;gs[2].len=1;gss.addr=(u64)gs;gss.len=3;
   if(tag==6){ // shop sets its checkout terms: 0 gate 1 shop(s) 2 terms 3 shop's payment account 4 system | tag, rate, bonus_rate, max_bonus, bonuses_left, window, level, discount, rent
     // terms ["shop",mint]: mint(32) pay(32) unused(32) rate(8) bonus_rate(8) max_bonus(8) left(8) window(8, seconds) level(8) discount(8, 1/10000). Rates are raw stock per 1,000,000 raw payment
+#ifdef POOL_CHECKOUT
+    if((n!=5&&n!=6)||(n==6&&!ISDAMM(a[5].owner))||l<72||U(d+40)>90*86400ULL||U(d+56)>=10000||!a[1].signer||!KEYEQ(a[1].key,g->data)) FAIL(7002); Acc*t=&a[2];
+#else
     if(n!=5||l<72||U(d+40)>90*86400ULL||U(d+56)>=10000||!a[1].signer||!KEYEQ(a[1].key,g->data)) FAIL(7002); Acc*t=&a[2];
+#endif
     if(t->len==0){ r=create_pda(&a[1],t,&a[4],pid,0x706f6873ULL,4,g->data+32,0,TERMS_LEN,U(d+64)); if(r) return r; t->len=TERMS_LEN; cpy32(t->data,g->data+32); }
     else if(!KEYEQ(t->owner,pid)||t->len!=TERMS_LEN||!KEYEQ(t->data,g->data+32)) FAIL(7030);
     if(a[3].len<165||!KEYEQ(a[3].data+32,a[1].key)) FAIL(7034);
+#ifdef POOL_CHECKOUT
+    if(n==6) cpy32(t->data+64,a[5].key); else for(int i=0;i<4;i++) U(t->data+64+8*i)=0;
+#endif
     cpy32(t->data+32,a[3].key); for(int i=0;i<7;i++) U(t->data+96+8*i)=U(d+8+8*i); return 0; }
   u64 spend=l>=16?U(d+8):0,claim=0;
   if(tag==5){ // checkout: the 25 reward accounts, then 25 terms 26 customer(s) 27 customer's payment account 28 shop's payment account 29 payment mint 30 its token program, and with a bonus 31 lesson key(s) 32 bonus marker
               // | tag, price, min_out, mode, max_lock, rent, bump and padding, marker rent, perk 0 or 1, most to pay
     if((n!=31&&n!=33)||l<80) FAIL(7103); Acc*t=&a[25],*cu=&a[26],*from=&a[27],*to=&a[28]; u64 price=spend,rem;
     if(!KEYEQ(t->owner,pid)||t->len!=TERMS_LEN||!KEYEQ(t->data,g->data+32)) FAIL(7030);          // another shop's terms
+#ifdef POOL_CHECKOUT
+    if(HASPOOL(t)) FAIL(7054);
+#endif
     if(!a[1].signer||!KEYEQ(a[1].key,g->data)) FAIL(7002); if(!cu->signer) FAIL(7035); if(a[7].len<165||!KEYEQ(a[7].data+32,cu->key)) FAIL(7036);  // coins go to the one who pays
     if(!KEYEQ(to->key,t->data+32)) FAIL(7034); if(KEYEQ(from->key,to->key)) FAIL(7037);     // paid to the shop, by someone else
     if(U(d+64)){ r=perk(g,t,&a[23],&a[7],cu,pid,&price); if(r) return r; } if(price>U(d+72)) FAIL(7053); // the customer signed for this much at most
@@ -102,6 +153,9 @@ u64 entrypoint(u8*in){
     if(!a[1].signer||!KEYEQ(a[1].key,g->data)) FAIL(7002); if(!cu->signer) FAIL(7035);
     if(!KEYEQ(t->owner,pid)||t->len!=TERMS_LEN||!KEYEQ(t->data,g->data+32)) FAIL(7030);
     if(!U(t->data+128)||U(t->data+128)!=U(d+24)) FAIL(7041);                              // the wait the customer signed for
+#ifdef POOL_CHECKOUT
+    if(HASPOOL(t)) FAIL(7054);
+#endif
     if(!KEYEQ(to->key,t->data+32)) FAIL(7034); if(KEYEQ(a[5].key,to->key)) FAIL(7037); if(!KEYEQ(pot->key,G_POT(g))) FAIL(7007); if(!KEYEQ(a[14].key,g->data+64)) FAIL(7004);
     if(!KEYEQ(a[11].key,pot->data)||!KEYEQ(a[9].data+32,a[1].key)) FAIL(7015);
     u64 hold=U(d+56); if(hold){ if(n!=17) FAIL(7103); r=perk(g,t,&a[15],&a[16],cu,pid,&price); if(r) return r; } if(price>U(d+64)) FAIL(7053);
@@ -116,7 +170,11 @@ u64 entrypoint(u8*in){
     G_WAIT(g)+=amt+extra; if(U(a[14].data+240)+G_WAIT(g)>=G_LIMIT(g)) FAIL(7018);         // every waiting reward must still fit in the curve
     u8*w=p->data; cpy32(w,cu->key); cpy32(w+32,g->data+32); cpy32(w+64,a[7].key); U(w+96)=price; U(w+104)=amt; U(w+112)=extra; U(w+120)=now()+U(t->data+128); U(w+128)=bonus; U(w+136)=U(d+32); return 0; }
   if(tag==8){ // refund, all or part: 0 gate 1 shop(s) 2 waiting reward 3 pot 4 shop's stock account 5 stock mint 6 its program 7 shop's payment account 8 customer's payment account 9 payment mint 10 its program 11 terms | tag, usdc
+#ifdef POOL_CHECKOUT
+    if((n!=12&&n!=13)||l<16) FAIL(7103); Acc*p=&a[2],*pot=&a[3],*to=&a[8]; u8*w=p->data; u64 x=U(d+8),rem;
+#else
     if(n!=12||l<16) FAIL(7103); Acc*p=&a[2],*pot=&a[3],*to=&a[8]; u8*w=p->data; u64 x=U(d+8),rem;
+#endif
     if(!a[1].signer||!KEYEQ(a[1].key,g->data)) FAIL(7002); if(!KEYEQ(p->owner,pid)||p->len!=PEND_LEN||!KEYEQ(w+32,g->data+32)) FAIL(7042); if(!KEYEQ(pot->key,G_POT(g))) FAIL(7007);
     if(now()>=U(w+120)) FAIL(7043);                                                       // window over: the reward is the customer's
     if(!x||x>U(w+96)) FAIL(7044);
@@ -126,10 +184,19 @@ u64 entrypoint(u8*in){
     u64 p0=AMT(to),all=x==U(w+96),b1=all?U(w+104):muldiv(U(w+104),x,U(w+96),&rem),b2=all?U(w+112):muldiv(U(w+112),x,U(w+96),&rem);
     r=pay(&a[10],&a[7],&a[9],to,&a[1],x,(Seed*)0,0); if(r) return r; if(AMT(to)-p0!=x) FAIL(7037);
     U(w+96)-=x; U(w+104)-=b1; U(w+112)-=b2; G_WAIT(g)-=b1+b2; if(b1+b2){ r=pay(&a[6],pot,&a[5],&a[4],g,b1+b2,&gss,1); if(r) return r; }
+#ifdef POOL_CHECKOUT
+    if(all){ Acc*back=&a[1]; if(U(w+144)){ if(n!=13||!KEYEQ(a[12].key,w)) FAIL(7045); back=&a[12]; } if(U(w+128)) U(a[11].data+120)++; closepend(p,back); } return 0; }
+#else
     if(all){ if(U(w+128)) U(a[11].data+120)++; closepend(p,&a[1]); } return 0; }
+#endif
   if(tag==9){ // claim, sent by anyone, coins go to the customer: the 25 reward accounts with the sender at 1, the pot as the stock account and the gate as the payer, then 25 waiting reward 26 shop | tag, -, -, mode 0, -, record rent
     if(n!=27||l<49) FAIL(7103); Acc*p=&a[25]; u8*w=p->data; if(!KEYEQ(p->owner,pid)||p->len!=PEND_LEN||!KEYEQ(w+32,g->data+32)||!U(w+104)) FAIL(7042);
-    if(now()<U(w+120)) FAIL(7046); if(!KEYEQ(a[26].key,g->data)) FAIL(7002); if(a[7].len<165||!KEYEQ(a[7].data+32,w)) FAIL(7036);
+#ifdef POOL_CHECKOUT
+    if(now()<U(w+120)) FAIL(7046); if(!KEYEQ(a[26].key,U(w+144)?w:g->data)) FAIL(7002);
+#else
+    if(now()<U(w+120)) FAIL(7046); if(!KEYEQ(a[26].key,g->data)) FAIL(7002);
+#endif
+    if(a[7].len<165||!KEYEQ(a[7].data+32,w)) FAIL(7036);
     { volatile u64 at[4]; at[0]=0xf189244e8f25978cULL; at[1]=0x830d8e1429103dbbULL; at[2]=0x8410ffda99135a0bULL; at[3]=0x59f8e9dbd87b8e04ULL; u64 f[4]; u8 b; Seed s[3]; s[0].addr=(u64)w;s[0].len=32;s[1].addr=(u64)a[13].key;s[1].len=32;s[2].addr=(u64)a[10].key;s[2].len=32; if(sol_try_find_program_address(s,3,(u8*)at,(u8*)f,&b)||!KEYEQ(f,a[7].key)) FAIL(7036); } // the customer's normal coin account, not one the sender made up
     spend=U(w+104); G_WAIT(g)-=spend+U(w+112); tag=1; n=25; claim=1; }
   if(tag==1||tag==2){ // 1 reward, from checkout or claim only: 0 gate 1 shop 2 dbc | 15 DBC | 4 hook | 22 pot 23 record 24 system | tag, amount, min_out, mode, max_lock, rent, bump
